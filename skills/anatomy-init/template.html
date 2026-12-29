@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<script>try { const t = localStorage.getItem('anatomy-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<meta name="claude:search" content="{{SUMMARY}}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gupter:wght@500&family=Source+Code+Pro&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* The look is a surgical atlas, made with Impeccable (github.com/pbakaus/impeccable); the rules are in DESIGN.md. library.html uses this same block.
+   Red is the main path, blue the side paths, ink is what you chose. Motion values follow emilkowalski/skills (MIT). */
+:root{color-scheme:light dark;--bg:light-dark(#fdfdfc,#14181b);--paper:light-dark(#fff,#1a1f23);--raised:light-dark(#eceeef,#282f34);--ink:light-dark(#1d2226,#e9ebea);--mute:light-dark(#565e63,#a9b0b4);--faint:light-dark(#858d92,#7b8388);--line:color-mix(in srgb,var(--ink) 14%,transparent);--edge:color-mix(in srgb,var(--ink) 40%,transparent);--solid:light-dark(#1d2226,#e9ebea);--onsolid:light-dark(#fff,#14181b);--hot:light-dark(#b3202a,#cf3944);--onhot:#fff;--red:light-dark(#b3202a,#ff9298);--vein:light-dark(#23539a,#86aee6);--display:Gupter,Georgia,serif;--serif:"Source Serif 4",Georgia,serif;--sans:"Source Sans 3",system-ui,sans-serif;--mono:"Source Code Pro",ui-monospace,monospace;--ease:cubic-bezier(.23,1,.32,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/26px var(--serif);font-variant-numeric:lining-nums tabular-nums;overflow-x:clip;accent-color:var(--vein);scrollbar-color:var(--faint) transparent}
+::selection{background:var(--vein);color:var(--bg)}
+header,section,footer{padding:32px max(20px,calc((100% - 1240px)/2))}
+header{padding-block:28px 24px}.plate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:8px 56px;align-items:start}.plate .home{grid-column:1/-1;justify-self:start}.plate .meta{text-align:end}.plate .meta p{margin:0 0 8px}.home{display:inline-flex;align-items:center;min-height:32px;margin-bottom:4px;font-size:14px;line-height:20px;color:var(--mute)}section+section{border-top:1px solid var(--edge)}footer{border-top:1px solid var(--line)}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance}b,th{font-weight:600}
+h1{font-size:clamp(38px,4.6vw,58px);line-height:1.06}h2{font-size:32px;line-height:38px;margin-bottom:14px}h3{font-size:26px;line-height:32px;margin-bottom:8px}
+h3.gap{margin-top:24px}
+h4{font-size:16px;line-height:24px;margin:20px 0 4px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch}header p{margin:4px 0 0}.small{font-size:15px;line-height:22px;color:var(--mute)}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--edge)}a:hover{text-decoration-color:currentColor}ul{margin:0;padding-inline-start:20px}svg{vertical-align:middle}li{margin-bottom:8px}
+code{font:.875em/1.5 var(--mono);overflow-wrap:anywhere}
+button{font-family:var(--sans);font-size:inherit;line-height:inherit;color:inherit;background:none;border:1px solid transparent;cursor:pointer;text-align:start;transition:background-color .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),opacity .16s var(--ease),box-shadow .16s var(--ease),transform .16s var(--ease)}
+.chips button:active,.btn:active,.node:active,#theme:active{transform:scale(.97)}.still *{transition:none!important}
+.gloss,.more{transition:opacity .16s var(--ease)}@starting-style{.gloss,.more{opacity:0}}
+:focus-visible{outline:2px solid var(--vein);outline-offset:2px}
+
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-block:1px solid var(--ink);display:flex;gap:32px;padding:0 max(20px,calc((100% - 1240px)/2))}
+nav button{min-height:52px;padding:0;font:19px/26px var(--serif);border-width:3px 0}nav [data-go]{flex:none}nav button:hover{color:var(--red)}nav [aria-current=page]{color:var(--red);font-weight:600;border-bottom-color:var(--hot)}
+nav [data-add]{flex:none;color:var(--mute)}
+#theme{width:44px;display:grid;place-items:center;padding:0}nav #theme{margin-inline-start:auto}#theme .sun,#theme.dark .moon{display:none}#theme.dark .sun{display:inline}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.chips button,.btn{min-height:44px;padding:8px 16px;border-radius:6px;border-color:var(--edge);background:var(--paper);font:600 16px/22px var(--sans)}
+.chips button:hover,.btn:hover{background:var(--raised);border-color:var(--ink)}
+.chips button[aria-pressed=true],.chips button[aria-pressed=true]:hover{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}.chips .none{border-style:dashed}
+.count{display:inline-block;min-width:20px;margin-inline:6px -4px;padding:0 6px;border-radius:10px;background:var(--raised);color:var(--mute);font-size:13px;line-height:20px;text-align:center}.chips button:not([aria-pressed=true]):hover .count{background:var(--line);color:inherit}.chips [aria-pressed=true] .count{background:color-mix(in srgb,var(--onsolid) 20%,transparent);color:inherit}
+.btn{margin-top:12px}.btn.go{background:var(--solid);border-color:var(--solid);color:var(--onsolid)}.btn.go:hover{background:var(--ink)}
+
+.board{display:grid;grid-template-columns:minmax(0,1fr) 340px;margin-top:28px}
+.canvas{display:flex;flex-direction:column}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;order:1;padding:16px 20px 4px 0;font:15px/22px var(--sans)}
+.key.flat{border:0;padding:0 0 12px}.key .arrow{display:inline-block;width:36px;vertical-align:4px;margin-inline-end:8px}
+.key i{display:inline-block;width:20px;height:12px;border-radius:7px;border:1px solid var(--hot);vertical-align:-1px;margin-inline-end:8px}
+.key svg{margin-inline-end:8px}.key .main{background:var(--hot)}.key .optional{border-style:dashed;border-color:var(--vein)}.key .addon{border-color:var(--faint);background:var(--raised)}
+#port{overflow:auto;padding:4px 12px 4px 0}#stage{position:relative}#zoom{position:absolute;inset:0 auto auto 0;transform-origin:0 0}#zoom svg{position:absolute;inset:0;overflow:visible}
+.node{position:absolute;padding:4px 18px;border-radius:24px;scroll-margin:70px 20px}
+.node b,.node small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.node b{font-size:17px;line-height:20px}.node small{font-size:14px;line-height:17px}
+.node.main{background:var(--hot);color:var(--onhot)}.node.optional{background:var(--bg);border:1.5px dashed var(--vein);color:var(--vein)}.node.addon{background:var(--raised);border-color:var(--faint)}.node.addon b::before{content:"+ ";color:var(--mute)}
+.node:hover{box-shadow:0 0 0 3px var(--edge)}.node[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.node em,.steps em{min-width:24px;height:24px;border-radius:12px;background:var(--solid);color:var(--onsolid);font:600 14px/24px var(--sans);text-align:center}
+.node em{position:absolute;inset:-12px auto auto -12px;padding:0 6px;box-shadow:0 0 0 2px var(--bg)}
+.dim{opacity:.35}
+.zone{position:absolute;font:500 20px/21px var(--display);display:flex;align-items:center}.zone span{width:92px;overflow-wrap:anywhere}
+.wire{fill:none;stroke:var(--vein);stroke-width:1.75;transition:opacity .16s var(--ease),stroke .16s var(--ease)}.wire.on{stroke-width:3}.wire.spine{stroke:var(--hot);stroke-width:4}.wire.spine.on{stroke-width:5}.wire.back{stroke:var(--ink);stroke-width:2;stroke-dasharray:6 4}
+.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer;pointer-events:stroke}
+.tag{position:absolute;font-size:14px;line-height:20px;padding:0 6px;background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:4px;white-space:nowrap;text-align:center}.tag.dim{opacity:1;color:color-mix(in srgb,var(--mute) 60%,var(--bg))}.tag:hover{color:var(--red)}.tag[aria-pressed=true],.tag[aria-pressed=true]:hover{background:var(--solid);color:var(--onsolid)}
+
+#info{border-inline-start:1px solid var(--ink);padding:0 0 0 28px}#info h3{overflow-wrap:anywhere}#info p{margin-bottom:8px}
+.type{margin:4px 0 0;font:16px/22px var(--sans);color:var(--mute);max-width:44ch}.type b{display:block;font:500 26px/32px var(--display);color:var(--red)}.own{border-top:1px solid var(--edge);margin-top:16px;padding-top:12px;max-width:70ch}.own h4{margin-top:0}
+.badge{display:inline-block;margin-bottom:8px;font:14px/22px var(--sans);padding:0 8px;border-radius:4px;background:var(--raised);color:var(--mute)}
+.links{display:grid;gap:4px}.links>button{border-color:var(--edge);background:var(--paper);border-radius:6px;padding:10px 14px;min-height:44px;font-size:16px;line-height:22px}.links>button:hover{background:var(--raised)}.links>button span{color:var(--mute)}
+.links>[aria-pressed=true]{background:var(--raised);border-color:var(--ink)}
+.steps{list-style:none;padding:0;margin:12px 0}.steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;margin-bottom:12px}
+.steps button{padding:0;font-weight:600;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:4px;min-height:24px}.steps button:hover{text-decoration-color:currentColor}
+.steps em.dot{background:none;border:2px solid var(--faint);width:12px;height:12px;min-width:12px;margin:6px}
+.steps .word,.word{padding:0;font-family:inherit;font-weight:400;text-decoration:underline dotted var(--mute);text-underline-offset:4px}.word[aria-expanded=true]{text-decoration-color:var(--red)}.gloss{display:block;background:var(--raised);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:15px;line-height:22px}
+.run{margin:10px 0;border-block:1px solid var(--edge);padding:8px 0}.run span{display:block;font:14px/20px var(--sans);color:var(--mute)}.run code{font-size:14px}
+summary{cursor:pointer;font-weight:600;padding-block:12px}
+.note{border-top:1px solid var(--line)}.note summary{font-size:16px;line-height:22px}
+.tips{list-style:none;padding:0}.tips>li{border-top:1px solid var(--line);padding-top:8px}.tips .small{display:block}.tips .cites{margin-top:4px}
+.cites{list-style:none;padding:0;font-size:14px}.cites li{margin-bottom:4px}
+
+.again{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--edge)}
+#redo form{display:grid;gap:20px;max-width:70ch}#redo fieldset{border:0;margin:0;padding:0}#redo legend,#redo label{display:block;padding:0;margin-bottom:8px;font-weight:600}
+select,textarea{width:100%;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--faint);border-radius:6px;padding:8px 12px;min-height:44px}textarea{resize:vertical}textarea::placeholder{color:var(--mute);opacity:1}
+#cmd{font:14px/20px var(--mono);background:var(--raised);border-color:transparent;field-sizing:content}
+#seq{border-top:1px solid var(--ink);margin-top:32px;padding-top:24px;scroll-margin-top:64px}#seq:focus{outline:none}
+.lanes{position:relative;overflow-x:auto}.lanes>div{position:relative}
+.line{position:absolute;top:44px;bottom:0;border-inline-start:1px solid var(--edge)}
+.heads{display:grid;margin-bottom:8px}.heads b{justify-self:center;background:var(--solid);color:var(--onsolid);border:1px solid var(--solid);border-radius:8px;padding:8px 12px;font:600 15px/20px var(--sans);text-align:center;max-width:94%;overflow-wrap:anywhere}
+.heads .you{border-radius:20px;background:var(--paper);color:var(--ink);border-color:var(--ink)}.heads .model{background:var(--paper);color:var(--ink);border:1px dashed var(--ink)}.heads .file{background:var(--raised);color:var(--ink);border-color:transparent}
+.msg{display:block;position:relative;width:100%;padding:12px 0;border-radius:8px}.msg:hover{background:color-mix(in srgb,var(--raised) 60%,transparent)}
+.msg .say{display:block;position:relative;text-align:center;font-size:15px;line-height:20px;padding:0 8px 4px}.msg .say>span{background:var(--bg);box-shadow:0 0 0 3px var(--bg)}
+.msg i{font-style:normal;color:var(--red)}
+.arrow{display:block;position:relative;height:0;border-top:1.5px solid var(--ink)}.arrow.model{border-top-style:dashed}
+.arrow::after{content:"";position:absolute;top:-6.75px;border:6px solid transparent}.arrow.r::after{right:-1px;border-inline-start:10px solid var(--ink);border-inline-end:0}.arrow.l::after{left:-1px;border-inline-end:10px solid var(--ink);border-inline-start:0}
+.self{display:block;position:relative;border:1px solid var(--ink);border-radius:8px;padding:8px;background:var(--paper);font-size:15px;line-height:20px;text-align:center}.self.model{border-style:dashed}.self.code{background:var(--solid);color:var(--onsolid)}.self.code i{color:inherit}
+.more{position:relative;background:var(--raised);border-radius:6px;padding:12px 16px;margin:4px 0 8px}.more p{margin:0 0 8px}
+
+table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:12px 16px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font:600 15px/22px var(--sans);border-bottom-color:var(--ink)}
+.matrix td{vertical-align:middle;padding-block:4px}.matrix td button{width:100%;min-height:40px;border-color:var(--line);white-space:nowrap;border-radius:8px;padding:8px 12px;margin-inline-start:-12px;font-size:16px;line-height:22px;color:var(--mute)}
+.matrix td button:hover{background:var(--raised)}.matrix .better,.matrix .worse,.matrix .different{color:var(--ink)}.matrix .different{white-space:normal}.matrix .better{font-weight:600}.matrix svg{fill:currentColor;margin-inline-end:6px;vertical-align:-1px}.matrix td [aria-pressed=true]{background:var(--raised);border-color:var(--ink)}
+.figures{font-family:var(--sans);font-size:16px;line-height:22px}.figures td{padding-block:10px}.figures td:first-child{min-width:190px}.figures td:last-child{min-width:190px}.figures tbody th{padding-top:24px;border-bottom-color:var(--edge)}.figures tbody .small{font-weight:400}.figures tbody th div{position:sticky;left:0;display:inline-block;max-width:min(70ch,100vw - 40px)}.scroll{padding:4px;margin-inline:-4px}thead th{position:sticky;top:var(--nav,54px);z-index:2;background:var(--bg);box-shadow:0 1px var(--ink)}
+#why{margin-top:28px;border-top:1px solid var(--ink);padding-top:20px}#use{border-inline-start:1px solid var(--ink);padding-inline-start:28px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:4px 32px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:16px}.pick h3:not(:first-child){margin-top:28px}.pick .links{margin-top:8px}.pick .links>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;line-height:24px}.pick .links>[aria-pressed=true] span{color:var(--ink)}
+.pick>#use{align-self:start;position:sticky;top:72px}#use button:not(.word){padding:0;font-weight:600;text-align:start;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:4px}#use button:not(.word):hover{text-decoration-color:currentColor}#use>b{display:block;font:500 40px/46px var(--display);margin-bottom:8px}
+.deep{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 28px;margin-top:20px}.pick .steps .cites li{display:block}.deep>#secrets{align-self:start;align-content:start;position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding:4px;margin:0 -4px}.deep>#behind{border-inline-start:1px solid var(--ink);padding-inline-start:28px}#behind h3{margin:0 0 12px}#behind>h4{margin-top:28px}.lead{font:500 24px/33px var(--display);max-width:58ch}
+.words{margin:8px 0 0;padding:8px 12px;background:var(--raised);border-radius:6px;font:14px/22px var(--mono);overflow-wrap:anywhere;max-width:70ch}#behind .steps .cites{margin-top:4px}.diff{max-width:820px;margin-bottom:10px}.diff td{width:40%}.diff td:first-child{width:20%}
+.jump{display:inline-flex;align-items:center;gap:8px}.jump path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#info,#map{scroll-margin-top:56px}#info:focus,#map:focus{outline:none}#info>.jump{display:flex;margin:0 0 16px}#down{position:absolute;z-index:2;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;background:var(--raised);color:var(--mute)}#down::after{content:"";position:absolute;inset:-5px}#down:hover{border-color:var(--ink);color:var(--ink)}#down:active{transform:scale(.97)}
+@media(min-width:901px){.canvas{position:sticky;top:64px;align-self:start}.jump:not(#down){display:none!important}}
+@media(max-width:900px){.deep>#secrets{position:static;max-height:none;overflow:visible}#secrets>#behind{padding:16px 0 20px}.board,.pick{grid-template-columns:minmax(0,1fr)}.canvas{border-bottom:1px solid var(--ink)}.key{order:0;padding:0 0 12px}#port{padding-inline:0}#info{border:0;padding:20px 0 0}#use{border:0;padding:16px 0 20px}.plate{grid-template-columns:minmax(0,1fr);gap:12px}.plate .meta{text-align:start}.scroll{overflow:auto;max-height:calc(100vh - var(--nav,54px) - 24px);padding-top:0}.scroll thead th{top:0}.scroll .matrix thead th:first-child{z-index:3}.matrix{min-width:700px}.figures{min-width:860px}.matrix td:first-child,.matrix thead th:first-child{position:sticky;left:-4px;z-index:1;width:140px;min-width:140px;background:var(--bg);padding-inline:4px 12px}}
+@media(max-width:700px){nav{gap:11px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}nav button{font-size:15.5px}nav #theme{position:sticky;right:-14px;width:36px;flex:none;background:var(--bg)}.diff td,.diff td:first-child{width:100%}.stack thead{display:none}.stack tr{display:block;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:4px 0}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:15px;color:var(--mute)}}
+@media(pointer:coarse){.node::after{content:"";position:absolute;inset:-7px}.home,.matrix td button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none!important}}
+</style></head><body>
+<script type="application/json" id="data">{{DATA}}</script>
+<header class="plate">{{HOME}}<div><h1 id="title"></h1><p class="type" id="type"></p></div><p id="verdict"></p><div class="meta"><p class="small" id="meta"></p><a class="btn again" href="#redo">Ask or improve</a></div></header>
+<nav aria-label="Screens"><button data-go="understand">Understand</button><button data-go="dive">Dive deep</button><button data-go="compare">Compare</button><button data-go="choose">Choose</button><button id="theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></nav>
+<main>
+<div id="understand" class="screen">
+  <section><h2>What do you want to do?</h2><div class="chips" id="goals"></div>
+    <button class="btn jump" id="read" data-jump="info" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Details</button>
+    <div class="board"><div class="canvas" id="map" tabindex="-1">
+      <div class="key"><span><i class="main"></i><span id="keymain"></span></span><span><i class="optional"></i>Optional</span><span><i class="addon"></i>Add-on, install first</span><span><svg width="36" height="12" aria-hidden="true"><path d="M0 6H26" stroke="var(--hot)" stroke-width="4"/><path d="M25 0L36 6L25 12z" fill="var(--hot)"/></svg>Red: main path</span><span><svg width="36" height="12" aria-hidden="true"><path d="M0 6H26" stroke="var(--vein)" stroke-width="2"/><path d="M25 0L36 6L25 12z" fill="var(--vein)"/></svg>Blue: side path</span><span><svg width="36" height="12" aria-hidden="true"><path d="M0 6H26" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/><path d="M25 0L36 6L25 12z" fill="var(--ink)"/></svg>Dashed: go back to fix a problem</span></div>
+      <div id="port"><div id="stage"><div id="zoom"><p>Drawing the map…</p></div><button class="jump" id="down" data-jump="info" title="Go to the explanation" aria-label="Go to the explanation" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div></div></div>
+      <aside id="info" tabindex="-1" aria-live="polite"></aside></div>
+    <div id="seq" tabindex="-1" hidden></div></section>
+  <section><h2 id="addstitle"></h2><p id="addsask"></p><table class="stack" id="prompt"></table></section>
+  <section id="about"><details><summary>Words used here</summary><ul id="words"></ul></details><details><summary>What this page covers, and what it leaves out</summary><div id="cover"></div></details></section>
+</div>
+<div id="dive" class="screen" hidden>
+  <section><h2>The secret behind it</h2><p class="lead" id="trick"></p><div class="pick deep"><div class="links" id="secrets"></div><div id="behind" aria-live="polite"></div></div>
+    <div id="plain" hidden><h3 class="gap">No secret here</h3><ul></ul></div></section>
+</div>
+<div id="compare" class="screen" hidden>
+  <section id="numbers" hidden><h2>What tests measured</h2><p>Other people ran these tests. We only read them.</p><div class="scroll"><table class="matrix figures" id="results"></table></div></section>
+  <section id="differ"><h2>How the alternatives differ</h2><p id="cmpintro"></p><div class="scroll"><table class="matrix" id="grid"></table></div><div id="why" aria-live="polite"></div><h3 class="gap">Not compared</h3><ul id="skipped"></ul><details><summary>What we searched, and what we used</summary><div id="study"></div></details></section>
+  <section id="proscons"><h2>Pros and cons of each</h2><table class="stack" id="tools"></table></section>
+</div>
+<div id="redo" class="screen" hidden>
+  <section><h2>Ask or improve</h2><p>Ask a question, add your own numbers, or say what to improve. This page cannot start Claude by itself, so it writes the request for you to paste into Claude Code.</p>
+    <form><fieldset><legend>What is it about?</legend><div class="chips" id="reasons"></div></fieldset>
+      <div><label for="part">Which part?</label><select id="part"></select></div>
+      <div><label for="wish" id="wishlabel"></label><textarea id="wish" rows="4"></textarea></div>
+      <div><label for="cmd">Your request</label><p class="small" id="runs"></p><textarea id="cmd" rows="4" readonly aria-describedby="runs"></textarea><button class="btn go" id="copy">Copy the request</button> <span class="small" id="copied" role="status"></span></div></form></section>
+  <section id="past" hidden><h2>Changed after earlier requests</h2><ul></ul></section>
+</div>
+<div id="choose" class="screen" hidden>
+  <section><h2>Which one should you use?</h2><p>Find where you start and how big the work is. Click a line for the reason and the first steps.</p><div class="pick"><div id="when"></div><div id="use" aria-live="polite"></div></div></section>
+</div>
+</main>
+<footer><p class="small" id="foot"></p></footer>
+<script id="lamp">
+{
+const lampBtn = document.getElementById('theme');
+const dark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+const lamp = () => { lampBtn.classList.toggle('dark', dark()); lampBtn.title = `Switch to ${dark() ? 'light' : 'dark'} theme`; lampBtn.setAttribute('aria-label', lampBtn.title); };
+lampBtn.onclick = () => {
+  const root = document.documentElement, to = dark() ? 'light' : 'dark';
+  root.classList.add('still'); root.dataset.theme = to; lamp(); // all colours change at once, not one by one
+  try { localStorage.setItem('anatomy-theme', to); } catch {}
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('still')));
+};
+new MutationObserver(lamp).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lamp); lamp();
+// Links to other sites open beside this page. Links are drawn all the time, so this catches them on use.
+for (const type of ['pointerover', 'focusin', 'click']) addEventListener(type, ev => {
+  const a = ev.target.closest?.('a[href]');
+  if (a && /^https?:$/.test(a.protocol) && a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; a.title = 'Opens in a new tab'; }
+}, true);
+}
+</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent), F = D.functions;
+const $ = id => document.getElementById(id);
+const all = q => document.querySelectorAll(q);
+// A page has only the parts that its reader asked for. The others stay in the bar as something to add.
+const PART = { understand: 'Understand', dive: 'Dive deep', compare: 'Compare and choose' }, has = p => D.parts.includes(p), lacks = Object.keys(PART).filter(p => !has(p));
+for (const p of lacks) { for (const id of p === 'compare' ? ['compare', 'choose'] : [p]) document.querySelector(`nav [data-go="${id}"]`).remove(); $('theme').insertAdjacentHTML('beforebegin', `<button data-add="${p}" title="Not analysed yet. Click to ask for it">+ ${PART[p]}</button>`); }
+const FIRST = document.querySelector('nav [data-go]').dataset.go;
+if (!has('understand')) $(FIRST).append($('about'));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = s => esc(s).replace(/&#96;|`([^`]+)`/g, (m, c) => c ? `<code>${c}</code>` : m);
+const cites = list => list?.length ? `<ul class="cites">${list.map(c => `<li>${/^https?:/.test(c.url || '') ? `<a href="${esc(c.url)}"><code>${esc(c.text)}</code></a>` : `<code>${esc(c.text)}</code>`}</li>`).join('')}</ul>` : '';
+// Terms from the word list become buttons that explain themselves. Only used outside other buttons.
+const means = new Map(D.words.flatMap(w => [w.word, ...(w.also || [])].map(k => [k.toLowerCase(), w.means])));
+const wordRe = new RegExp('(?<![\\w/.-])(' + [...means.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w/-]|\\.\\w)', 'i');
+const names = D.tools.map(t => esc(t.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'); // a word inside a tool's name is not explained
+const rich = s => fmt(s).split(new RegExp(`(<code>.*?</code>|&#\\d+;${names && '|' + names})`)).map((t, i) => i % 2 ? t : t.replace(wordRe, m => `<button class="word" data-word="${esc(m.toLowerCase())}" aria-expanded="false">${m}</button>`)).join('');
+const runs = list => list?.length ? list.map(r => `<div class="run"><span>${esc(r.in)}${r.for ? `: ${esc(r.for)}` : ''}</span><code>${esc(r.run)}</code></div>`).join('') : '';
+const typed = f => f.install ? [{ for: 'install it, once per project', ...f.install }, ...(f.run || [])] : f.run;
+const NOTE = { answer: 'You asked', measure: 'You measured this', pick: 'For your case' };
+const notes = on => (D.notes || []).filter(n => n.on === on).map(n => `<div class="own"><span class="badge">${NOTE[n.kind]}</span><h4>${fmt(n.q)}</h4><p>${rich(n.a)}</p>${n.how ? `<p class="small">${rich(n.how)}</p>` : ''}<p class="small">${esc(n.date)}</p>${cites(n.cites)}</div>`).join('');
+const part = (h, t) => t ? `<h4>${h}</h4><p>${rich(t)}</p>` : '';
+const ul = a => `<ul>${a.map(x => `<li>${fmt(x)}</li>`).join('')}</ul>`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), glide = () => calm.matches ? 'auto' : 'smooth';
+const reveal = el => el?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: glide() });
+
+$('addstitle').textContent = D.look.layers.title; $('addsask').textContent = D.look.layers.ask;
+
+// ---- Map ----
+const stageOf = Object.fromEntries(D.stages.map(s => [s.id, s]));
+let goal = -1, route = 0, sel = null, plans = null; // goal -1 is the overview
+const NW = 188, NH = 48, SIDE = 144, LABEL = 24, RUN = 30; // RUN is the clear stretch between the last label and the box, so the arrow tip is easy to see
+const pen = document.createElement('canvas').getContext('2d');
+const textW = s => { pen.font = '14px "Source Sans 3", system-ui, sans-serif'; return Math.ceil(pen.measureText(s).width) + 14; };
+
+// One row per stage, read from top to bottom. Arrows run in the gaps between rows, or down the right side, so they never cross a box.
+const spot = Object.fromEntries(D.stages.flatMap((s, i) => s.functions.map(f => [f, i])));
+D.links.forEach((l, i) => { l.i = i; l.back = spot[l.to] < spot[l.from] && !!F[l.from].if_bad.to?.includes(l.to); });
+function layout(across) {
+  const rows = D.stages.flatMap(s => s.functions.reduce((a, f, i) => { i % across ? a.at(-1).fns.push(f) : a.push({ stage: s.id, fns: [f] }); return a; }, []));
+  const at = {}; rows.forEach((r, i) => r.fns.forEach((f, c) => at[f] = { r: i, c }));
+  const E = D.links.filter(l => !l.back).map(l => ({ i: l.i, a: at[l.from], b: at[l.to], from: l.from, to: l.to, w: textW(l.label) }));
+  const beside = e => e.a.r === e.b.r && e.b.c === e.a.c + 1;
+  const gap = Math.max(48, ...E.filter(beside).map(e => e.w + 48)) + (across > 1 ? 60 : 0);
+  const nodes = {}; for (const f in at) nodes[f] = { x: SIDE + at[f].c * (NW + gap), w: NW, h: NH };
+  const inner = SIDE + Math.max(...rows.map(r => r.fns.length)) * (NW + gap) - gap + 16;
+  // Spread arrows along the edge of a box so they do not share a point.
+  const ports = {}, port = (f, side, e, toward) => (ports[f + side] ??= []).push({ e, toward, side });
+  for (const e of E) if (!beside(e)) { e.up = e.a.r === e.b.r; port(e.from, 'bottom', e, nodes[e.to].x); port(e.to, e.up ? 'bottom' : 'top', e, nodes[e.from].x); }
+  for (const [key, list] of Object.entries(ports)) {
+    const f = key.replace(/(bottom|top)$/, '');
+    list.sort((p, q) => p.toward - q.toward).forEach((p, i) => { p.e[p.e.from === f && p.side === 'bottom' && p.e.x1 == null ? 'x1' : 'x2'] = nodes[f].x + NW * (i + 1) / (list.length + 1); });
+  }
+  let side = 0;
+  const gaps = Array.from({ length: rows.length + 1 }, () => []);
+  const lane = (g, x1, x2, w) => { // first free track in this gap
+    const mid = (x1 + x2) / 2, seg = { lo: Math.min(x1, x2, mid - w / 2) - 8, hi: Math.max(x1, x2, mid + w / 2) + 8, mid }, tracks = gaps[g];
+    let t = tracks.findIndex(k => k.every(o => o.hi < seg.lo || o.lo > seg.hi));
+    if (t < 0) t = tracks.push([]) - 1;
+    tracks[t].push(seg); return { g, t, mid };
+  };
+  for (const e of E) {
+    if (beside(e)) continue;
+    if (e.up || e.b.r === e.a.r + 1) e.s1 = lane(e.a.r + 1, e.x1, e.x2, e.w);
+    else { e.lane = inner + 14 * side++; e.s1 = lane(e.a.r + 1, e.x1, e.lane, e.w); e.s2 = lane(e.b.r, e.lane, e.x2, 0); }
+  }
+  const top = [], room = g => gaps[g].length ? gaps[g].length * LABEL + 8 + RUN : 24;
+  let y = room(0);
+  rows.forEach((r, i) => { top[i] = y; for (const f of r.fns) nodes[f].y = y; y += NH + room(i + 1); });
+  const ty = s => (s.g ? top[s.g - 1] + NH : 0) + 8 + LABEL * (s.t + .5);
+  const wires = E.map(e => {
+    const A = nodes[e.from], B = nodes[e.to];
+    if (beside(e)) { const m = A.y + NH / 2; return { i: e.i, pts: [[A.x + NW, m], [B.x, m]], x: (A.x + NW + B.x - e.w) / 2 - 8, y: m - 10, w: e.w, h: 20 }; }
+    const y1 = ty(e.s1), end = [e.x2, e.up ? B.y + NH : B.y];
+    const pts = e.s2 ? [[e.x1, A.y + NH], [e.x1, y1], [e.lane, y1], [e.lane, ty(e.s2)], [e.x2, ty(e.s2)], end] : [[e.x1, A.y + NH], [e.x1, y1], [e.x2, y1], end];
+    return { i: e.i, pts, x: e.s1.mid - e.w / 2, y: y1 - 10, w: e.w, h: 20 };
+  });
+  const w = Math.max(inner + 14 * side, SIDE + NW + 80), boxes = rows.map((r, i) => ({ name: i && rows[i - 1].stage === r.stage ? '' : stageOf[r.stage].name, x: 0, y: top[i] - 8, w: inner, h: NH + 16 }));
+  return { w, h: y, nodes, boxes, wires };
+}
+// A way back runs through the space between the columns.
+function backWire(a, b) {
+  if (a.x === b.x) { const s = a.x > SIDE ? -1 : 1, x = s < 0 ? a.x : a.x + NW, y1 = a.y + NH / 2, y2 = b.y + NH / 2, k = x + s * Math.min(70, 30 + (y1 - y2) / 8); return `M${x} ${y1}C${k} ${y1} ${k} ${y2} ${x} ${y2}`; }
+  const s = a.x > b.x ? 1 : -1, x1 = s > 0 ? a.x : a.x + NW, x2 = s > 0 ? b.x + NW : b.x, off = a.y > b.y ? 14 : a.y < b.y ? -14 : 14, y1 = a.y + NH / 2 - off, y2 = b.y + NH / 2 + (a.y === b.y ? -off : off), m = (x1 + x2) / 2;
+  return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
+}
+// Small enough to see whole, but never too small to read.
+// On a narrow screen only the width counts, because scrolling down is easy and scrolling sideways is not.
+const room = p => { const w = $('port').clientWidth - 30; return Math.min(1.15, w / p.w, w < 560 ? 9 : (innerHeight - 170) / p.h); };
+const least = () => $('port').clientWidth < 590 ? .72 : .85, fit = p => Math.max(least(), room(p));
+function curve(pts) { // orthogonal route with rounded corners
+  let d = `M${pts[0]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+    const r = Math.min(8, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+    const to = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] + (q[0] - p[0]) * r / n, p[1] + (q[1] - p[1]) * r / n]; };
+    d += `L${to(b, a)}Q${b} ${to(b, c)}`;
+  }
+  const [a, b] = pts.slice(-2), n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return d + `L${b[0] - (b[0] - a[0]) * 8 / n},${b[1] - (b[1] - a[1]) * 8 / n}`; // stops inside the arrow head, so the tip stays sharp
+}
+
+let P = null;
+const spine = l => F[l.from].role === 'main' && F[l.to].role === 'main';
+function draw() {
+  const whole = plans.filter(p => p.w * least() <= $('port').clientWidth); // never cut off at the side if another layout fits
+  P = (whole.length ? whole : plans).reduce((a, b) => room(b) > room(a) ? b : a);
+  const box = r => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+  $('zoom').innerHTML =
+    P.boxes.map(r => `<div class="zone" style="${box(r)}"><span>${esc(r.name)}</span></div>`).join('') +
+    `<svg width="${P.w}" height="${P.h}" aria-hidden="true"><defs>${['m', 'i', 'b'].map(k => `<marker id="tip${k}" viewBox="0 0 8 8" refX="${k === 'b' ? 7.5 : 3.4}" refY="4" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--${{ m: 'vein', i: 'hot', b: 'ink' }[k]})"/></marker>`).join('')}</defs>` +
+    P.wires.map(w => `<path class="wire${spine(D.links[w.i]) ? ' spine' : ''}" data-w="${w.i}" d="${curve(w.pts)}"/><path class="hit" data-link="${w.i}" d="${curve(w.pts)}"/>`).join('') + '<g id="backs"></g></svg>' +
+    P.wires.map(w => `<button class="tag" data-link="${w.i}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px">${esc(D.links[w.i].label)}</button>`).join('') +
+    Object.keys(F).map(n => `<button class="node ${F[n].role}" data-fn="${esc(n)}" style="${box(P.nodes[n])}"><b>${esc(F[n].name)}</b>${F[n].sub ? `<small>${esc(F[n].sub)}</small>` : ''}</button>`).join('');
+  const s = fit(P);
+  $('zoom').style.cssText = `transform:scale(${s});width:${P.w}px;height:${P.h}px`;
+  $('stage').style.cssText = `width:${P.w * s}px;height:${P.h * s}px`;
+  paint(); beside();
+}
+const CORE = new Set(['start', 'adopt', 'change', 'fix', 'undo', 'avoid']), extra = D.situations.filter(s => !CORE.has(s.id)).length;
+let more = false, shown = '';
+// Steps on the map are numbered. Steps done by hand get a dot, so the numbers match the map.
+const numbers = steps => { let n = 0; const any = steps.some(s => s.fn); return steps.map(s => s.fn || !any ? ++n : ''); };
+// The one piece of motion with something to say: a chosen route is drawn from its first step to its last, and each number appears as the line arrives.
+// Everything stays clickable, and the next click stops it.
+let ink = [];
+function trace() {
+  const steps = path().map(s => s.fn).filter(Boolean), seen = new Set();
+  const wire = (a, b) => { const i = D.links.findIndex((l, j) => l.from === a && l.to === b && !seen.has(j)); seen.add(i); return document.querySelector(`.wire.on[data-w="${i}"]`); };
+  const legs = steps.slice(1).map((f, i) => wire(steps[i], f)), long = legs.map(w => w ? w.getTotalLength() : 0), sum = long.reduce((a, b) => a + b, 0);
+  if (calm.matches || !sum) return;
+  const TIME = 700, when = {};
+  let t = 0;
+  steps.forEach((f, i) => { if (i) t += long[i - 1] / sum * TIME; when[f] ??= t; });
+  t = 0;
+  legs.forEach((w, i) => {
+    if (!w) return;
+    const time = long[i] / sum * TIME, line = w.cloneNode(), dash = long[i];
+    line.removeAttribute('marker-end'); $('backs').append(line);
+    w.classList.remove('on'); w.classList.add('dim');
+    const a = line.animate([{ strokeDasharray: dash, strokeDashoffset: dash }, { strokeDasharray: dash, strokeDashoffset: 0 }], { duration: time, delay: t, fill: 'both' });
+    a.onfinish = () => { w.classList.add('on'); w.classList.remove('dim'); line.remove(); };
+    ink.push(a); t += time;
+  });
+  for (const f in when) { const n = document.querySelector(`.node[data-fn="${f}"] em`); if (n) ink.push(n.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 160, delay: when[f], fill: 'backwards', easing: 'cubic-bezier(.23,1,.32,1)' })); }
+}
+const path = () => D.situations[goal]?.routes?.[route]?.steps || [];
+function paint() {
+  ink.forEach(a => a.cancel()); ink = [];
+  const live = new Set(), wires = new Set(), nums = {};
+  if (sel?.fn) { live.add(sel.fn); D.links.forEach((e, i) => { if (e.from === sel.fn || (e.to === sel.fn && !e.back)) { wires.add(i); live.add(e.from); live.add(e.to); } }); }
+  else if (sel) { const e = D.links[sel.link]; wires.add(sel.link); live.add(e.from); live.add(e.to); }
+  else {
+    const marks = numbers(path()), fns = path().map((s, i) => { if (s.fn) (nums[s.fn] ??= []).push(marks[i]); return s.fn; }).filter(Boolean);
+    fns.forEach((f, i) => { live.add(f); D.links.forEach((e, j) => { if (e.from === f && e.to === fns[i + 1]) wires.add(j); }); });
+  }
+  const focus = sel || live.size;
+  for (const n of all('.node')) {
+    const id = n.dataset.fn;
+    n.setAttribute('aria-pressed', sel?.fn === id); n.classList.toggle('dim', !!focus && !live.has(id));
+    n.querySelector('em')?.remove();
+    if (nums[id]) n.insertAdjacentHTML('beforeend', `<em>${nums[id].join(', ')}</em>`);
+  }
+  for (const t of all('.tag')) { const i = +t.dataset.link; t.setAttribute('aria-pressed', sel?.link === i); t.classList.toggle('dim', !!focus && !wires.has(i)); }
+  for (const w of all('.wire')) { const hit = wires.has(+w.dataset.w); w.classList.toggle('on', hit); w.classList.toggle('dim', !!focus && !hit); w.setAttribute('marker-end', `url(#tip${w.classList.contains('spine') ? 'i' : 'm'})`); }
+  $('backs').innerHTML = D.links.filter(l => l.back && wires.has(l.i)).map(l => `<path class="wire on back" marker-end="url(#tipb)" d="${backWire(P.nodes[l.from], P.nodes[l.to])}"/>`).join('');
+}
+const ROLE = { main: D.look.main, optional: 'Optional', addon: 'Add-on, not installed by default' };
+const STATUS = { yes: 'Supported', partial: 'Partly supported', none: 'No answer found' };
+const fnBtn = (id, before, after) => `<button data-fn="${esc(id)}">${before ? `<span>${esc(before)}</span> ` : ''}${esc(F[id].name)}${after ? ` <span>${esc(after)}</span>` : ''}</button>`;
+function inspect() {
+  const goals = `<button data-goal="-1">Overview</button>` + D.situations.map((s, i) => !more && !CORE.has(s.id) && i !== goal ? '' : `<button class="${s.status}" data-goal="${i}">${esc(s.want)}</button>`).join('') + (extra ? `<button data-more aria-expanded="${more}">${more ? 'Fewer goals' : `More goals <span class="count">${extra}</span>`}</button>` : '');
+  if (goals !== shown) $('goals').innerHTML = shown = goals;
+  for (const b of all('#goals [data-goal]')) b.setAttribute('aria-pressed', !sel && +b.dataset.goal === goal);
+  if (sel?.fn) {
+    const f = F[sel.fn], into = D.links.filter(e => e.to === sel.fn && !e.back), out = D.links.filter(e => e.from === sel.fn && !e.back), back = D.links.filter(e => e.from === sel.fn && e.back);
+    $('info').innerHTML = `<span class="badge ${f.role}">${ROLE[f.role]}</span><h3>${esc(f.name)}</h3><p>${rich(f.does)}</p>${runs(typed(f))}<h4>Use it well</h4><ul class="tips">${f.tips.map(t => `<li><b>${rich(t.tip)}</b> ${rich(t.why)}${t.cites?.length ? cites(t.cites) : '<span class="small">Our advice, not from the project</span>'}</li>`).join('')}</ul>` + part('Use it when', f.when) + part('Skip it when', f.skip) + D.defaults.filter(x => x.fns?.includes(sel.fn)).map(x => part('Careful: ' + esc(x.name), x.what + ' ' + x.do)).join('') + part('If it finds a problem', f.if_bad.do) + (back.length ? `<div class="links">${back.map(e => fnBtn(e.to, 'Back to', e.label)).join('')}</div>` : '') +
+      (f.reads?.length ? part('Reads', f.reads.join(', ')) : '') + (f.leaves?.length ? part('Leaves behind', f.leaves.join(', ')) : '') +
+      (into.length ? `<h4>Comes after</h4><div class="links">${into.map(e => fnBtn(e.from, '', e.label)).join('')}</div>` : '') +
+      (out.length ? `<h4>Leads to</h4><div class="links">${out.map(e => fnBtn(e.to, e.label)).join('')}</div>` : '') +
+      notes(sel.fn) + `<button class="btn go" data-inside>See what happens inside</button> ${D.dive.skills?.some(k => k.fn === sel.fn) ? `<button class="btn" data-secret="${esc(sel.fn)}">See the secret behind it</button> ` : ''}<button class="btn" data-goal="${goal}">${goal < 0 ? 'Back to overview' : 'Back to the path'}</button>`;
+  } else if (sel) {
+    const e = D.links[sel.link];
+    $('info').innerHTML = `<span class="badge">Passed on</span><h3>${esc(e.label)}</h3><p>${fmt(e.what)}</p><div class="links">${fnBtn(e.from, 'From')}${fnBtn(e.to, 'To')}</div><button class="btn" data-goal="${goal}">${goal < 0 ? 'Back to overview' : 'Back to the path'}</button>`;
+  } else if (goal < 0) {
+    $('info').innerHTML = `<h3>The whole project</h3><p>${esc(D.look.overview)}</p>${part('Who starts it', D.kind.starts)}${part('Can the AI skip it?', D.kind.skips)}${part('What stays afterwards', D.kind.stays)}<h4>Stages</h4><ul class="steps">${D.stages.map(s => `<li style="display:block"><b>${esc(s.name)}</b><br>${fmt(s.what)}</li>`).join('')}</ul><h4>Defaults that may surprise you</h4>${D.defaults.map(x => `<details class="note"><summary>${esc(x.name)}</summary><p>${rich(x.what)}</p><p>${rich(x.do)}</p>${cites(x.cites)}</details>`).join('')}`;
+  } else {
+    const s = D.situations[goal], r = s.routes?.[route], marks = numbers(r?.steps || []), prep = (s.before || []).map(k => D.before[k]);
+    $('info').innerHTML = (s.id === 'avoid' ? '' : `<span class="badge ${s.status}">${STATUS[s.status]}</span>`) + `<h3>${esc(s.want)}</h3>` +
+      (s.routes?.length > 1 ? `<h4>Choose a route</h4><div class="links">${s.routes.map((x, i) => `<button data-route="${i}" aria-pressed="${i === route}">${esc(x.name)}</button>`).join('')}</div>` : '') +
+      (r?.when ? part('Pick this when', r.when) : '') +
+      (prep.length ? `<details class="note"><summary>Before you start: ${esc(prep.map(b => b.name).join(', '))}</summary>${prep.map(b => `<p>${rich(b.do)}</p>${runs(b.run ? [b] : [])}`).join('')}</details>` : '') +
+      (r ? `<ol class="steps">${r.steps.map((x, i) => `<li><em${marks[i] ? '' : ' class="dot" aria-label="By hand"'}>${marks[i]}</em><div>${x.fn ? `<button data-fn="${esc(x.fn)}">${esc(F[x.fn].name)}</button><br>` : ''}${rich(x.do)}${runs(x.run ? [x] : x.fn ? typed(F[x.fn]) : [])}</div></li>`).join('')}</ol>` : '') +
+      part(s.status === 'none' ? 'What we looked for' : 'Watch out', s.note) + (s.cites?.length ? `<h4>Source</h4>${cites(s.cites)}` : '') + notes(s.id);
+  }
+}
+// On a small screen the text is below the map. The page never moves by itself: a button on the left of the chosen step goes there.
+function beside() {
+  const s = sel && P && (sel.fn ? P.nodes[sel.fn] : P.wires.find(w => w.i === sel.link)), b = $('down');
+  const wide = innerWidth > 900; // on a wide screen the text is already beside the map, so the button goes to the steps below it
+  b.hidden = !s || (wide && !sel.fn); $('read').hidden = goal < 0;
+  if (b.hidden) return;
+  b.dataset.jump = wide ? 'seq' : 'info'; b.title = wide ? 'See what happens inside' : 'Go to the explanation'; b.setAttribute('aria-label', b.title);
+  const k = fit(P), arrives = !sel.fn || s.x > SIDE; // an arrow comes in from the left
+  b.style.left = Math.max(0, s.x * k - 8 - b.offsetWidth) + 'px';
+  b.style.top = (s.y + s.h / 2) * k + (arrives ? 10 : -b.offsetHeight / 2) + 'px';
+}
+function select(next, walk) {
+  sel = next; inspect(); paint(); sequence(); beside();
+  if (walk) trace();
+  $('info').insertAdjacentHTML('afterbegin', '<button class="btn jump" data-jump="map"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Back to the map</button>');
+  $('info').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+}
+
+// ---- Sequence: what happens inside one function ----
+function sequence() {
+  const box = $('seq'), f = sel?.fn && F[sel.fn];
+  box.hidden = !f;
+  if (!f) return;
+  const A = f.actors, n = A.length, col = Object.fromEntries(A.map((a, i) => [a.id, i])), mid = i => (i + .5) / n * 100;
+  const rows = f.steps.map((s, i) => {
+    const a = col[s.from], b = col[s.to], kind = A[a].kind, cond = s.cond ? `<i>${esc(s.cond)}</i><br>` : '';
+    const lo = Math.min(a, b), wide = Math.abs(a - b) / n * 100;
+    const body = a === b
+      ? `<span class="self ${kind}" style="margin-left:${(a + .04) / n * 100}%;width:${.92 / n * 100}%">${cond}${fmt(s.text)}</span>`
+      : `<span class="say" style="margin-left:${mid(lo)}%;width:${wide}%"><span>${cond}${fmt(s.text)}</span></span><span class="arrow ${kind} ${b > a ? 'r' : 'l'}" style="margin-left:${mid(lo)}%;width:${wide}%"></span>`;
+    return `<button class="msg" data-step="${i}" aria-expanded="false">${body}</button><div class="more" id="more${i}" hidden><p><b>${esc(A[a].name)}${a === b ? '' : ' to ' + esc(A[b].name)}.</b> ${rich(s.detail)}</p>${cites(s.cites)}</div>`;
+  }).join('');
+  box.innerHTML = `<h3>What happens inside ${esc(f.name)}</h3><p class="small">Read from top to bottom. Click a step for the reason.</p><div class="key flat"><span><span class="arrow r"></span>Solid: you do it, or code always does</span><span><span class="arrow model r"></span>Dashed: the AI is asked to, but might not</span></div>
+    <div class="lanes"><div style="min-width:${n * 118}px">${A.map((a, i) => `<span class="line" style="left:${mid(i)}%"></span>`).join('')}<div class="heads" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${A.map(a => `<b class="${a.kind}">${esc(a.name)}</b>`).join('')}</div>${rows}</div></div>${cites(f.cites)}`;
+}
+document.querySelector('main').addEventListener('click', ev => {
+  const t = ev.target.closest('[data-fn],[data-link],[data-goal],[data-route],[data-step],[data-inside],[data-more],[data-word],[data-jump],[data-secret]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.jump) { const to = $(d.jump); to.scrollIntoView({ behavior: glide() }); to.focus({ preventScroll: true }); }
+  else if (d.secret) { visit('dive'); showSecret(D.dive.skills.findIndex(k => k.fn === d.secret)); }
+  else if (d.word) {
+    const open = t.getAttribute('aria-expanded') === 'true', box = t.parentElement;
+    if (open) box.querySelector('.gloss').remove(); else box.insertAdjacentHTML('beforeend', `<span class="gloss" role="status">${fmt(means.get(d.word))}</span>`);
+    t.setAttribute('aria-expanded', !open);
+  }
+  else if ('more' in d) { more = !more; inspect(); document.querySelector('[data-more]').focus({ preventScroll: true }); }
+  else if (d.fn) t.closest('#dive') ? onMap(() => select({ fn: d.fn })) : select({ fn: d.fn });
+  else if (d.link) select({ link: +d.link });
+  else if (d.goal) { const fresh = +d.goal !== goal; if (fresh) route = 0; goal = +d.goal; select(null, fresh); if (t.closest('#goals')) document.querySelector(`#goals [data-goal="${goal}"]`).focus({ preventScroll: true }); }
+  else if (d.route) { const fresh = +d.route !== route; route = +d.route; select(null, fresh); all('[data-route]')[route]?.focus({ preventScroll: true }); }
+  else if ('inside' in d) $('seq').scrollIntoView({ behavior: glide() });
+  else { const m = $('more' + d.step); m.hidden = !m.hidden; t.setAttribute('aria-expanded', !m.hidden); }
+});
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && sel) select(null); });
+
+const visit = to => { history.replaceState(null, '', '#' + to); go(to); };
+const narrow = matchMedia('(max-width:900px)');
+const PROOF = { measured: 'Measured by someone', reported: 'Reported by users', source: 'Read in the source', reasoned: 'Our reasoning, not tested' };
+const onMap = set => { visit('understand'); set(); $('understand').scrollIntoView(); };
+
+// ---- Dive deep: what makes each skill work ----
+const BY = { words: 'Words the AI reads', code: 'Code that runs', file: 'A saved file', agent: 'A separate AI agent', data: 'Ready-made data' };
+const REAL = { more: 'More than a prompt', prompt: 'A prompt can do this too', less: 'Less than it sounds' };
+function uncover(i) {
+  const k = D.dive.skills[i];
+  $('behind').innerHTML = `<h3>${esc(k.name)}</h3><span class="badge">${REAL[k.real]}</span> ${k.by.map(b => `<span class="badge">${BY[b]}</span>`).join(' ')}` +
+    `${part('What you see', k.looks)}<h4>The secret</h4><p class="lead">${rich(k.secret)}</p>` +
+    `<h4>How it is done</h4><ol class="steps">${k.steps.map((x, n) => `<li><em>${n + 1}</em><div>${rich(x.act)}${x.quote ? `<q class="words" style="display:block">${esc(x.quote)}</q>` : ''}${cites(x.cites)}</div></li>`).join('')}</ol>` +
+    `<h4>The same request, without it and with it</h4><p>${rich(k.request)}</p><table class="stack diff"><thead><tr><th></th><th>Without it</th><th>With it</th></tr></thead><tbody>${k.diff.map(x => `<tr><td><b>${esc(x.point)}</b></td><td data-l="Without it">${fmt(x.without)}</td><td data-l="With it">${fmt(x.with)}</td></tr>`).join('')}</tbody></table><p class="small">${PROOF[k.evidence]}${k.evidence === 'source' ? ', not run' : ''}</p>` +
+    `${part('When the trick fails', k.fails)}${part('Do it yourself', k.self)}${k.fn && has('understand') ? `<p><button class="btn" data-fn="${esc(k.fn)}">See it on the map</button></p>` : ''}${cites(k.cites)}`;
+  for (const b of all('#secrets button')) b.setAttribute('aria-pressed', +b.dataset.i === i);
+  seat($('secrets'), $('behind'));
+}
+// Text beside the list on a wide screen, right below the chosen line on a narrow one. The clicked line stays where it is.
+function seat(list, text) { narrow.matches ? list.querySelector('[aria-pressed=true]').after(text) : list.after(text); }
+function pickLine(list, i, show) { const b = list.querySelector(`[data-i="${i}"]`), top = b.getBoundingClientRect().top; show(i); scrollBy(0, b.getBoundingClientRect().top - top); }
+function showSecret(i) { uncover(i); $('secrets').querySelector(`[data-i="${i}"]`).scrollIntoView({ block: narrow.matches ? 'start' : 'center' }); }
+if (has('dive')) {
+  $('trick').innerHTML = rich(D.dive.secret);
+  $('secrets').innerHTML = D.dive.skills.map((k, i) => `<button data-i="${i}">${esc(k.name)}<span>${REAL[k.real]}</span></button>`).join('');
+  $('secrets').onclick = ev => { const b = ev.target.closest('button'); if (b?.dataset.i) { pickLine($('secrets'), +b.dataset.i, uncover); $('behind').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); } };
+  if (D.dive.plain?.length) { $('plain').hidden = false; $('plain').querySelector('ul').innerHTML = D.dive.plain.map(x => `<li><b>${esc(x.name)}:</b> ${fmt(x.because)}</li>`).join(''); }
+  uncover(0); narrow.addEventListener('change', () => seat($('secrets'), $('behind')));
+}
+
+// ---- Compare ----
+if (has('compare')) {
+const others = D.tools.slice(1);
+const mark = d => `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="${d}"/></svg>`;
+const MARK = { better: mark('M6 2l5 8H1z') + 'Better', worse: mark('M6 10L1 2h10z') + 'Worse', different: mark('M6 1l5 5-5 5-5-5z') + 'Suits ', similar: mark('M1 3h10v2H1zM1 7h10v2H1z') + 'Similar', unknown: 'Not known' };
+function why(r, c) {
+  // "No tool is better" would read as "nothing is better".
+  const row = D.compare[r], x = row.cells[c], none = c == others.length - 1, name = none ? D.look.none.phrase : others[c].name;
+  $('why').innerHTML = x.v === 'unknown' ? `<h3>${esc(row.feature)}</h3><p>We have no evidence on this for ${esc(name)}.</p>` :
+    `<h3>${esc(row.feature)}: ${esc(name)} is ${{ better: 'better', worse: 'worse', different: 'different', similar: 'about the same' }[x.v]}</h3><span class="badge ${x.evidence}">${PROOF[x.evidence]}</span><div class="duo"><div>${part('How ' + esc(D.subject) + ' does it', row.subject_how)}</div><div>${part(none ? D.look.none.how : `How ${esc(name)} does it`, x.how)}</div><div>${part(x.v === 'similar' ? 'Why it is about the same' : 'Why that matters', x.why)}</div><div>${part({ better: `When ${esc(name)} is not the better choice`, worse: 'When this is not a problem' }[x.v] || 'When this changes', x.unless)}${x.suits ? part('Suits', x.suits) : ''}</div></div>${cites(x.cites)}`;
+  for (const b of all('#grid button')) b.setAttribute('aria-pressed', b.dataset.r == r && b.dataset.c == c);
+}
+$('cmpintro').textContent = `Each verdict compares that tool with ${D.subject}. Click one to see how, why, and how sure we are.`;
+$('grid').innerHTML = `<thead><tr><th>Feature</th>${others.map(t => `<th>${esc(t.name)}</th>`).join('')}</tr></thead><tbody>${D.compare.map((r, i) => `<tr><td><b>${esc(r.feature)}</b></td>${r.cells.map((c, j) => `<td><button class="${c.v}" data-r="${i}" data-c="${j}">${MARK[c.v]}${c.v === 'different' ? esc(c.suits) : ''}</button></td>`).join('')}</tr>`).join('')}</tbody>`;
+$('grid').onclick = ev => { const b = ev.target.closest('button'); if (b) { why(b.dataset.r, b.dataset.c); reveal($('why')); } };
+why(0, 0);
+$('tools').innerHTML = `<thead><tr><th>Tool</th><th>Pros</th><th>Cons</th><th>For the AI agent</th></tr></thead><tbody>${D.tools.map(t => `<tr><td><b>${esc(t.name)}</b></td><td data-l="Pros">${ul(t.pros)}</td><td data-l="Cons">${ul(t.cons)}</td><td data-l="For the AI agent">${fmt(t.agent)}</td></tr>`).join('')}</tbody>`;
+
+$('skipped').innerHTML = D.skipped_tools.map(t => `<li><b>${esc(t.name)}:</b> ${fmt(t.because)}</li>`).join('');
+
+if (D.research) {
+  const src = used => D.research.sources.filter(x => !!x.used === used).map(x => `<li><a href="${esc(/^https?:/.test(x.url) ? x.url : '')}">${esc(x.title)}</a><br>${fmt(x.note)}</li>`).join('');
+  $('study').innerHTML = `<h4>Searched on ${esc(D.research.date)}</h4>${ul(D.research.searches)}${src(true) && `<h4>Used</h4><ul>${src(true)}</ul>`}${src(false) && `<h4>Not used</h4><ul>${src(false)}</ul>`}`;
+}
+
+if (D.results?.length) {
+  $('numbers').hidden = false;
+  $('results').innerHTML = `<thead><tr><th>Measured</th>${D.tools.map(t => `<th>${esc(t.name)}</th>`).join('')}<th>What it tells you</th></tr></thead>` + D.results.map(x => `<tbody><tr><th colspan="${D.tools.length + 2}" scope="rowgroup"><div><a href="${esc(/^https?:/.test(x.url) ? x.url : '')}">${esc(x.name)}</a><br><span class="small">${fmt(x.about)}</span></div></th></tr>${x.rows.map(r => `<tr><td>${fmt(r.measure)}</td>${r.values.map(v => v == null ? '<td class="small">Not tested</td>' : `<td><b>${esc(v)}</b></td>`).join('')}<td>${fmt(r.reading)}</td></tr>`).join('')}</tbody>`).join('');
+}
+
+// ---- Choose ----
+// Tools that our own table rates no lower than the pick, on every feature the pick rests on.
+const RANK = { worse: -1, similar: 0, better: 1 };
+function equals(c) {
+  const rank = (t, f) => t === D.subject ? 0 : RANK[D.compare.find(r => r.feature === f).cells[others.findIndex(o => o.name === t)].v] ?? -2;
+  return D.tools.map(t => t.name).filter(t => t !== c.use && c.based_on.every(f => rank(t, f) >= rank(c.use, f)));
+}
+const PICKS = D.choose.flatMap(g => g.picks);
+function advise(i) {
+  const c = PICKS[i], col = others.findIndex(o => o.name === c.use);
+  $('use').innerHTML = `<b>${esc(c.use)}</b><p>${rich(c.because)}</p>${part('This is you if', c.signs)}<h4>First steps</h4><ol class="steps">${c.steps.map((x, n) => `<li><em>${n + 1}</em><div>${rich(x.do)}${runs(x.run ? [x] : [])}</div></li>`).join('')}</ol>${part('Choose something else if', c.unless)}` +
+    `<h4>Based on</h4><ul>${c.based_on.map(f => { const r = D.compare.findIndex(x => x.feature === f); return `<li><button data-r="${r}" data-c="${Math.max(col, 0)}">${esc(f)}</button>${col < 0 ? '' : `<br><span class="small">${PROOF[D.compare[r].cells[col].evidence]}</span>`}</li>`; }).join('')}</ul>${part(c.use === D.subject ? 'Rated about the same here' : `Rated as well against ${esc(D.subject)} here`, equals(c).join(', '))}` +
+    `${has('understand') ? `<h4>${c.use === D.subject ? 'See it on the map' : `If you use ${esc(D.subject)} anyway`}</h4><p><button data-goal="${D.situations.findIndex(x => x.id === c.goal)}">${esc(D.situations.find(x => x.id === c.goal).want)}</button></p>` : ''}${cites(c.cites)}`;
+  $('use').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+  for (const b of all('#when button')) b.setAttribute('aria-pressed', +b.dataset.i === i);
+  seat($('when'), $('use'));
+}
+$('choose').onclick = ev => {
+  const b = ev.target.closest('button'), d = b?.dataset; if (!b) return;
+  if (d.i) pickLine($('when'), +d.i, advise);
+  else if (d.r) { visit('compare'); why(d.r, d.c); $('grid').querySelector(`[data-r="${d.r}"][data-c="${d.c}"]`).scrollIntoView({ block: 'center' }); }
+  else if (d.goal) onMap(() => { route = 0; goal = +d.goal; select(null, true); });
+};
+let nth = 0;
+$('when').innerHTML = D.choose.map(g => `<h3>${esc(g.case)}</h3>${g.note ? `<p class="small">${rich(g.note)}</p>` : ''}<div class="links">${g.picks.map(x => `<button data-i="${nth++}">${fmt(x.when)}<span>${esc(x.use)}</span></button>`).join('')}</div>`).join('');
+advise(0); narrow.addEventListener('change', () => seat($('when'), $('use')));
+}
+
+// ---- Ask or improve ----
+const ASK = { 'I have a question': 'What do you want to know?', 'I have my own numbers': 'What did you measure, and how?' }; // these go to anatomy-grill, the rest to anatomy-redo
+const ADD = 'Add a part'; // goes to anatomy-append
+const RUNS = { grill: 'Runs anatomy-grill. It answers from the source, and changes the page only after you agree.', append: 'Runs anatomy-append. It researches and adds only what is missing.', redo: 'Runs anatomy-redo. It checks your point against the source first, then corrects the page.' };
+const REASONS = [...Object.keys(ASK), ...(lacks.length ? [ADD] : []), 'Something is missing', 'Something is wrong', 'Hard to understand', 'The project has a new version'], why2 = new Set();
+$('reasons').innerHTML = REASONS.map(r => `<button type="button" aria-pressed="false">${r}</button>`).join('');
+// Read from the page itself, so these names always match its tabs, headings and buttons.
+$('part').innerHTML = '<option>The whole page</option>' + [...all('nav [data-go]')].map(b => {
+  const name = b.textContent, option = t => `<option value="${esc(name)}: ${esc(t)}">${esc(t)}</option>`;
+  const inside = b.dataset.go === 'understand' ? ['Overview', ...D.situations.map(x => x.want), ...Object.values(F).map(f => `Step: ${f.name}`)] : b.dataset.go === 'choose' ? D.choose.map(g => g.case) : b.dataset.go === 'dive' ? D.dive.skills.map(k => k.name) : [];
+  return `<optgroup label="${esc(name)}">${[...inside, ...[...$(b.dataset.go).querySelectorAll('section:not([hidden])>h2,section>details>summary')].map(h => h.textContent).filter(t => t !== 'What do you want to do?' && t !== 'Which one should you use?')].map(option).join('')}</optgroup>`;
+}).join('');
+const partsOf = $('part').innerHTML;
+function request() {
+  const ask = [...why2].find(r => ASK[r]), add = why2.has(ADD);
+  if (add !== !!$('part').dataset.add) { $('part').innerHTML = add ? (lacks.length > 1 ? '<option>Everything that is missing</option>' : '') + lacks.map(p => `<option value="${p}">${PART[p]}</option>`).join('') : partsOf; add ? $('part').dataset.add = 1 : delete $('part').dataset.add; }
+  $('wish').parentElement.hidden = add; $('runs').textContent = RUNS[add ? 'append' : ask ? 'grill' : 'redo'];
+  if (add) { $('cmd').value = `/anatomy-append ${D.meta.repo} ${lacks.includes($('part').value) ? $('part').value : lacks.join(' ')}`; $('copied').textContent = ''; return; }
+  const lines = [why2.size && `Reason: ${[...why2].join(', ')}`, $('part').selectedIndex && `Part: ${$('part').value}`, $('wish').value.trim() && `${ask === 'I have a question' ? 'Question' : ask ? 'Numbers' : 'Change'}: ${$('wish').value.trim()}`].filter(Boolean);
+  $('wishlabel').textContent = ASK[ask] || 'What should change?';
+  $('cmd').value = [ask ? `/anatomy-grill ${D.meta.repo}` : `/anatomy-redo ${D.meta.repo}`, ...lines].join('\n'); $('copied').textContent = '';
+}
+$('reasons').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const r = b.textContent; if (!why2.delete(r)) { for (const x of [...why2]) if (ASK[r] || ASK[x] || r === ADD || x === ADD) why2.delete(x); why2.add(r); } for (const x of $('reasons').children) x.setAttribute('aria-pressed', why2.has(x.textContent)); request(); };
+$('part').onchange = $('wish').oninput = request; request();
+$('copy').onclick = async ev => {
+  ev.preventDefault();
+  try { await navigator.clipboard.writeText($('cmd').value); $('copied').textContent = 'Copied. Paste it into Claude Code.'; }
+  catch { $('cmd').select(); $('copied').textContent = 'Could not copy. The text is selected: copy it with your keyboard.'; }
+};
+if (D.history?.length) { $('past').hidden = false; $('past').querySelector('ul').innerHTML = D.history.map(h => `<li><b>${esc(h.asked)}</b><br>${fmt(h.did)} <span class="small">${esc(h.date)}</span></li>`).join(''); }
+
+// ---- Fixed parts ----
+$('type').innerHTML = `<b>${esc(D.look.name)}</b> ${esc(D.look.means)}`; $('keymain').textContent = D.look.main;
+for (const [on, el] of [['page', $('goals')], ['prompt', $('prompt')], ['results', $('numbers')], ['compare', $('differ')], ['tools', $('proscons')], ['choose', $('when')], ['dive', $('secrets')]]) (el.closest('section')).insertAdjacentHTML('beforeend', notes(on));
+if (notes('results')) $('numbers').hidden = false;
+$('title').textContent = D.title; $('verdict').innerHTML = fmt(D.verdict);
+$('meta').innerHTML = `<a href="${esc(D.meta.url)}">${esc(D.meta.repo)}</a><br>Commit ${esc(D.meta.commit)}, ${esc(D.meta.date)}<br>Read from the source, not run`;
+$('prompt').innerHTML = `<thead><tr><th>Layer</th><th>What ${esc(D.subject)} does</th><th>${esc(D.look.layers.lost)}</th></tr></thead><tbody>${D.prompt.map(r => `<tr><td><b>${esc(r.layer)}</b></td><td>${fmt(r.here)}</td><td data-l="${esc(D.look.layers.lost)}"><b>${esc(r.lost)}</b></td></tr>`).join('')}</tbody>`;
+$('words').innerHTML = D.words.map(w => `<li><b>${esc(w.word)}:</b> ${fmt(w.means)}</li>`).join('');
+const kept = D.coverage.filter(c => c.in), left = D.coverage.filter(c => !c.in), sum = a => a.reduce((n, c) => n + c.n, 0);
+const nameOf = id => F[id]?.name || D.situations.find(s => s.id === id)?.want;
+$('cover').innerHTML = `<p>Parts on this page: ${D.parts.map(p => PART[p]).join(', ')}.${lacks.length ? ` Not asked for: ${lacks.map(p => PART[p]).join(', ')}.` : ''}</p>` + (has('understand') ? `<p>${sum(kept)} commands and guides are explained here. ${sum(left)} are left out:</p><ul>${left.map(c => `<li><code>${esc(c.item)}</code>${c.n > 1 ? ` (${c.n})` : ''}: ${fmt(c.out)}</li>`).join('')}</ul><h4>Where the rest went</h4><ul>${kept.map(c => `<li><code>${esc(c.item)}</code>: ${esc(nameOf(c.in))}</li>`).join('')}</ul>` : '') +
+  (D.verified ? `<h4>Facts checked by: ${esc(D.verified.by)}, ${D.verified.claims} claims against their source</h4>${D.verified.fixed?.length ? `<p>Wrong, and corrected:</p>${ul(D.verified.fixed)}` : ''}${D.verified.open?.length ? `<p>Not confirmed:</p>${ul(D.verified.open)}` : ''}` : '') +
+  `<h4>${D.reader.rounds ? 'Tested' : 'Wording checked'} by: ${esc(D.reader.by)}${D.reader.rounds ? `, ${D.reader.rounds} ${D.reader.rounds > 1 ? 'rounds' : 'round'}` : ''}</h4>${D.reader.fixed?.length ? `<p>Changed:</p>${ul(D.reader.fixed)}` : ''}${D.reader.open?.length ? `<p>Still open:</p>${ul(D.reader.open)}` : ''}`;
+$('foot').textContent = D.limits;
+function go(name) {
+  const to = $(name)?.classList.contains('screen') && document.querySelector(`nav [data-go="${name}"]`) || name === 'redo' ? name : FIRST;
+  for (const s of all('.screen')) s.hidden = s.id !== to;
+  for (const b of all('nav [data-go]')) b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  const bar = document.querySelector('nav'), tab = bar.querySelector('[aria-current]');
+  if (tab) bar.scrollLeft = Math.max(0, tab.offsetLeft + tab.offsetWidth + 60 - bar.clientWidth); // on a phone the open tab stays in view
+  if (to === 'understand' && plans) draw();
+}
+document.querySelector('nav').onclick = ev => {
+  const add = ev.target.closest('[data-add]');
+  if (add) { why2.clear(); [...$('reasons').children].find(x => x.textContent === ADD).click(); $('part').value = add.dataset.add; request(); visit('redo'); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); return; }
+  const b = ev.target.closest('[data-go]'); if (b) { history.replaceState(null, '', '#' + b.dataset.go); go(b.dataset.go); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); } };
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+new ResizeObserver(([n]) => document.documentElement.style.setProperty('--nav', n.target.offsetHeight + 'px')).observe(document.querySelector('nav'));
+if (has('understand')) inspect(); go(location.hash.slice(1));
+let lastW = 0;
+const watch = new ResizeObserver(() => { const w = $('port').clientWidth; if (!w || w === lastW) return; lastW = w; if (plans) draw(); });
+watch.observe($('port'));
+if (has('understand')) (async () => {
+  await document.fonts.load('14px "Source Sans 3"').catch(() => {});
+  plans = [1, 2, 3].map(layout); draw();
+})();
+}
+</script>
+</body></html>

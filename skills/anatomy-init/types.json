@@ -1,0 +1,50 @@
+{
+ "workflow": {
+  "name": "AI workflow kit",
+  "means": "Commands you run in order. Each one leaves a file that the next one reads.",
+  "main": "Main step",
+  "overview": "Read the map from top to bottom. Click a box to see what it does, and where to go back to if it finds a problem. Or pick a goal above.",
+  "none": {"name": "No tool", "phrase": "working without a tool", "how": "How it goes without a tool"},
+  "layers": {"title": "What it adds over a prompt", "ask": "If you pasted its instructions into a normal chat, what would you lose?", "lost": "Lost in a normal chat?"},
+  "questions": {"start": "How do I do the main thing from zero?", "adopt": "How do I add it to work I already have?", "change": "How do I change something I already made with it?", "fix": "Something is wrong. How do I fix it?", "undo": "How do I stop, go back or remove it?", "avoid": "When should I not use it?"},
+  "functions": "The commands, in the order people run them.",
+  "measure": "Quality of the finished work, tokens, time and cost, with and without it.",
+  "choose": "Start a new project, Work on an existing project"
+ },
+ "skill": {
+  "name": "AI skill",
+  "means": "Instructions that an AI agent reads before it works. They guide the AI, but cannot force it.",
+  "main": "Used every time",
+  "overview": "Read the map from your request at the top to the result at the bottom. Click a box to see what it does. Or pick a goal above.",
+  "none": {"name": "Plain prompt", "phrase": "a plain prompt", "how": "How a plain prompt does it"},
+  "layers": {"title": "What it adds over a prompt", "ask": "If you pasted its instructions into a normal chat, what would you lose?", "lost": "Lost in a normal chat?"},
+  "questions": {"start": "How do I get a first result?", "adopt": "How do I use it on a file or project I already have?", "change": "How do I steer the result?", "fix": "The result is wrong. What now?", "undo": "How do I get the original back, or remove the skill?", "avoid": "When should I not use it?"},
+  "functions": "What the instructions make the AI do, from request to result. For a skill with many commands, group the commands by what a person wants, and show scripts or hooks as functions of their own, because those do run every time.",
+  "measure": "Results with the skill against the same model without it, judged blind. Who judged, how many samples.",
+  "choose": "By kind of work, such as new text and existing text, each from small to large"
+ },
+ "plugin": {
+  "name": "Background plugin for AI agents",
+  "means": "Code that runs beside your AI agent and steps in by itself while the agent works.",
+  "main": "Always at work",
+  "overview": "Read the map from top to bottom: what happens while your agent works. Click a box to see who starts it. Or pick a goal above.",
+  "none": {"name": "Agent alone", "phrase": "the agent alone", "how": "How the agent alone does it"},
+  "layers": {"title": "What it adds to your agent", "ask": "If you removed it, what would your agent lose?", "lost": "Lost without it?"},
+  "questions": {"start": "How do I install it and see it working?", "adopt": "How do I add it to a set-up I already have?", "change": "How do I change what it does?", "fix": "It blocks or breaks something. What now?", "undo": "How do I turn it off, delete its data or remove it?", "avoid": "When should I not use it?"},
+  "functions": "The hooks and tools, in the order they act during a session. Say for each whether code starts it or the AI must choose it.",
+  "measure": "What it saves or adds in real sessions, not only on single calls: tokens, cost, time, and whether the answers stay right. Say when the maker measured it.",
+  "choose": "By how people work, such as short sessions and long sessions, each from light to heavy"
+ },
+ "platform": {
+  "name": "AI agent platform",
+  "means": "A large set of agents, tools and services around your AI agent. You choose which parts run.",
+  "main": "Core part",
+  "overview": "Read the map from set-up at the top to results at the bottom. Click a box to see what is behind it. Or pick a goal above.",
+  "none": {"name": "Agent alone", "phrase": "the agent alone", "how": "How the agent alone does it"},
+  "layers": {"title": "What it adds to your agent", "ask": "If you removed it, what would your agent lose?", "lost": "Lost without it?"},
+  "questions": {"start": "How do I set it up and finish a first task?", "adopt": "How do I add it to a project I already have?", "change": "How do I choose which parts run?", "fix": "Something is wrong. How do I find out what?", "undo": "How do I stop it, or remove everything it added?", "avoid": "When should I not use it?"},
+  "functions": "The parts a person meets, grouped. Open the code behind each headline feature and say whether it does the work, or only records or plans it.",
+  "measure": "Finished tasks, cost and time against the same agent without it. Independent audits of its claims count more than its own numbers.",
+  "choose": "By size of the work: one agent, a few agents, many agents"
+ }
+}
