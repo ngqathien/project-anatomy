@@ -82,7 +82,7 @@ You do not have to remember the commands. The **Ask or improve** button on each 
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   A[GitHub project] --> B[Research agent]
   B -->|statements with sources| C[Verifier]
   C -->|corrections| D[Wording agent]
