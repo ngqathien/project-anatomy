@@ -8,6 +8,7 @@ usage: build.py --list DIR                                      print what the p
        build.py --wording DATA.json [--since OLD.json]           what the wording agent reads: the sentences, nothing else
        build.py --reword DATA.json CHANGES.json                 put its new sentences in, unless one changes a fact
        build.py --same-facts BEFORE.json AFTER.json              fail if rewording changed a number, command, citation or verdict
+       build.py --ask OWNER/REPO "WORDS"                         print the few parts of a finished page that match, with their sources
        build.py --folder [DIR]                                  print the folder the user chose for finished pages, or save the choice
        build.py --selftest
 
@@ -22,6 +23,7 @@ import fnmatch
 import html
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -628,15 +630,68 @@ def build(data_path, out, dirs, draft, library):
     if not draft:
         shelf = library / "projects"
         shelf.mkdir(parents=True, exist_ok=True)
-        slug = re.sub(r"[^a-z0-9]+", "-", data["meta"]["repo"].lower()).strip("-")
+        file = slug(data["meta"]["repo"])
         # The checked data stays next to the page, with the exact versions read, so it can be analysed again. The version before is kept.
         source["repos"] = {r.resolve().name: {"url": git(r, "remote", "get-url", "origin"), "commit": git(r, "rev-parse", "HEAD")} for r in dirs}
-        saved, text = shelf / f"{slug}.json", json.dumps(source, ensure_ascii=False, indent=1)
+        saved, text = shelf / f"{file}.json", json.dumps(source, ensure_ascii=False, indent=1)
         if saved.exists() and saved.read_text(encoding="utf-8") != text:
-            saved.replace(shelf / f"{slug}.before.json")
+            saved.replace(shelf / f"{file}.before.json")
         saved.write_text(text, encoding="utf-8")
-        (shelf / f"{slug}.html").write_text(page_for('<a class="home" href="../index.html">All projects</a>'), encoding="utf-8")
+        (shelf / f"{file}.html").write_text(page_for('<a class="home" href="../index.html">All projects</a>'), encoding="utf-8")
         print(f"Library: {index(library)} projects in {library / 'index.html'}")
+
+
+PART = 900  # characters: a longer part is split, so an answer needs little text
+NAMES = ("name", "title", "feature", "case", "want", "point", "word", "item", "when")
+
+
+def passages(x, path="", title="", have=()):
+    """Cut the data into short parts: (path, title, text). Each keeps the names above it and the nearest citation."""
+    text = json.dumps(x, ensure_ascii=False)
+    if isinstance(x, dict):
+        have = x.get("cites") or ([x["url"]] if x.get("url") else have)
+        name = next((x[k] for k in NAMES if isinstance(x.get(k), str)), "")
+        title = " > ".join(t for t in (title, name) if t)
+    if len(text) <= PART or not isinstance(x, (dict, list)):
+        yield path, title, text + ("" if '"cites"' in text or '"url"' in text or not have else f" cites: {', '.join(have)}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from passages(v, f"{path}[{i}]", title, have)
+    else:
+        short = {k: v for k, v in x.items() if len(json.dumps(v, ensure_ascii=False)) <= PART // 3}
+        if short:
+            yield path, title, json.dumps(short, ensure_ascii=False)
+        for k, v in x.items():
+            if k not in short:
+                yield from passages(v, f"{path}.{k}", title, have)
+
+
+def ask(data, words, most=5):
+    """The parts of a page that match the words best, so nobody has to read all of it to answer one question."""
+    data = copy.deepcopy(data)
+    tools = [t["name"] for t in data.get("tools", [])]
+    for row in data.get("compare", []):  # the data knows these by position only
+        row["cells"] = [{"name": t, **c} for t, c in zip(tools[1:], row["cells"])]
+    for row in (r for test in data.get("results", []) for r in test.get("rows", [])):
+        row["values"] = dict(zip(tools, row["values"]))
+    data.get("research", {}).pop("searches", None)  # search words would match everything and answer nothing
+    db = sqlite3.connect(":memory:")
+    db.execute("create virtual table part using fts5(path unindexed, title, body, tokenize='porter unicode61')")
+    db.executemany("insert into part values (?, ?, ?)", (row for k, v in data.items() if k not in {"parts", "tags", "reader", "verified", "history", "repos"} for row in passages(v, k)))
+    match = " OR ".join(f'"{w}"' for w in re.findall(r"\w+", words))
+    return db.execute("select path, title, body from part where part match ? order by bm25(part, 0, 3, 1) limit ?", (match, most)).fetchall() if match else []
+
+
+def slug(repo):
+    return re.sub(r"[^a-z0-9]+", "-", repo.lower()).strip("-")
+
+
+def finished(repo, library):
+    f = library / "projects" / f"{slug(repo)}.json"
+    if not f.is_file():
+        have = sorted(p.stem for p in f.parent.glob("*.json") if not p.stem.endswith(".before"))
+        sys.exit(f"No finished page for {repo}. There is: {', '.join(have) or 'none yet'}")
+    return json.loads(f.read_text(encoding="utf-8"))
 
 
 def embed(data):
@@ -799,6 +854,17 @@ def selftest():
         listed = (root / "lib/index.html").read_text()
         assert "projects/c-index.html" in listed and "</script><b>v" not in listed and "{{" not in listed.replace("${{", "")
         assert "../index.html" in (root / "lib/projects/a-b.html").read_text() and "../index.html" not in (root / "out.html").read_text()
+        # A question: the right part first, its source and the tool's name with it, and no long text
+        asked = copy.deepcopy(good)
+        asked["tools"].insert(1, tool("Rival"))
+        asked["compare"][0]["cells"] = [{"v": "worse", "how": "Burns the crust.", "cites": ["r/oven.md:3"]}, {"v": "similar", "how": "h"}]
+        asked["functions"]["mix"].update(steps=[{"text": f"stir bowl {i}", "detail": "slowly " * 12} for i in range(12)], cites=["commands/mix.md:7"])
+        hit = ask(asked, "crust burning")[0]
+        assert hit[0].startswith("compare") and '"name": "Rival", "v": "worse"' in hit[2] and "r/oven.md:3" in hit[2]
+        hit = ask(asked, "bowl 11?")[0]
+        assert hit[:2] == ("functions.mix.steps[11]", "mix") and "commands/mix.md:7" in hit[2]
+        assert len(ask(asked, "stir")) == 5 and all(len(b) < PART + 200 for *_, b in ask(asked, "stir mix"))
+        assert ask(asked, "zebra") == ask(asked, '?"') == []
         # The chosen folder: asked for once, remembered, and never another website
         global CHOICE
         real, CHOICE = CHOICE, root / "cfg/project-anatomy"
@@ -809,6 +875,7 @@ def selftest():
                 return str(e)
         try:
             assert "No folder chosen" in refused(chosen)
+            assert finished("A/b", root / "lib")["verdict"] == "new" and "There is: a-b, c-index" in refused(finished, "x/y", root / "lib")
             assert choose(root / "my pages") == chosen() == (root / "my pages").resolve()
             (root / "site").mkdir()
             (root / "site/index.html").write_text("my homepage")
@@ -858,6 +925,7 @@ def main():
     p.add_argument("--wording", type=Path)
     p.add_argument("--reword", type=Path, nargs=2)
     p.add_argument("--same-facts", type=Path, nargs=2)
+    p.add_argument("--ask", nargs=2, metavar=("OWNER/REPO", "WORDS"))
     p.add_argument("--selftest", action="store_true")
     a = p.parse_args()
     read = lambda f: json.loads(f.read_text(encoding="utf-8"))
@@ -865,6 +933,10 @@ def main():
         selftest()
     elif a.folder is not None:
         print(choose(Path(a.folder)) if a.folder else chosen())
+    elif a.ask:
+        data = finished(a.ask[0], a.library or chosen())
+        print(f"{data['meta']['repo']} at {data['meta']['commit']}, {data['meta']['date']}. Parts on the page: {', '.join(PARTS[p] for p in fill(data)['parts'])}")
+        print("\n".join(f"\n## {path} | {title}\n{text}" for path, title, text in ask(data, a.ask[1])) or "Nothing matches these words.")
     elif a.list:
         print("\n".join(inventory(a.list)))
     elif a.parts:

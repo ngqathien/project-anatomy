@@ -507,7 +507,7 @@ advise(0); narrow.addEventListener('change', () => seat($('when'), $('use')));
 // ---- Ask or improve ----
 const ASK = { 'I have a question': 'What do you want to know?', 'I have my own numbers': 'What did you measure, and how?' }; // these go to anatomy-grill, the rest to anatomy-redo
 const ADD = 'Add a part'; // goes to anatomy-append
-const RUNS = { grill: 'Runs anatomy-grill. It answers from the source, and changes the page only after you agree.', append: 'Runs anatomy-append. It researches and adds only what is missing.', redo: 'Runs anatomy-redo. It checks your point against the source first, then corrects the page.' };
+const RUNS = { grill: 'Runs anatomy-grill. It answers from this page, opens the source if you want more, and changes the page only after you agree.', append: 'Runs anatomy-append. It researches and adds only what is missing.', redo: 'Runs anatomy-redo. It checks your point against the source first, then corrects the page.' };
 const REASONS = [...Object.keys(ASK), ...(lacks.length ? [ADD] : []), 'Something is missing', 'Something is wrong', 'Hard to understand', 'The project has a new version'], why2 = new Set();
 $('reasons').innerHTML = REASONS.map(r => `<button type="button" aria-pressed="false">${r}</button>`).join('');
 // Read from the page itself, so these names always match its tabs, headings and buttons.

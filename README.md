@@ -66,7 +66,7 @@ To uninstall, delete those six links. Your pages stay.
 |---|---|
 | `/anatomy-init <github-url>` | Builds the first page of a project |
 | `/anatomy-append <owner/repo>` | Adds a part you skipped at the start |
-| `/anatomy-grill <owner/repo>` | Answers your questions from the source, and adds them to the page if you agree |
+| `/anatomy-grill <owner/repo>` | Answers your questions from the finished page, asks before it opens the source, and adds to the page only if you agree |
 | `/anatomy-redo <owner/repo>` | Corrects a page, or updates it to a new version of the project |
 
 Or ask in plain language:
@@ -99,6 +99,7 @@ flowchart TB
 
 - **The verifier finds wrong statements, not missing ones.** If research overlooks something, the page may lack it.
 - **It takes time and tokens.** A page with all parts of a larger project can use several million agent tokens, most of them cached. Fewer parts cost less.
+- **Questions are cheap, but not proof.** `/anatomy-grill` searches the saved data on your computer and reads only the parts that match. If you doubt an answer, ask it to check the source.
 - **Pages describe one version.** The commit is shown at the top. Use `/anatomy-redo` when the project moves on.
 - **Pages are in English** and load their fonts from Google Fonts. Without internet they use the fonts of your computer.
 
