@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Check data.json against the cloned repos and join it with template.html.
 
-usage: build.py --list DIR                                      print what the page must account for
+usage: build.py --fetch URL DIR [--commit SHA]                  download only the text files of a project; again with an earlier DIR, move it and print what changed
+       build.py --drop DIR ...                                  delete folders that --fetch made, and no others
+       build.py --list DIR                                      print what the page must account for
        build.py DATA.json OUT.html --repo DIR [--repo RIVAL_DIR ...] [--draft]
        build.py --parts DATA.json                               print which parts the page has, and which can be added
        build.py --claims DATA.json --repo DIR ... [--since OLD.json]   what the verifier checks: each claim under the source lines that should prove it
+       build.py --claims DATA.json --web [--since OLD.json]      what the web agent checks: the claims that need the web, without any source line
        build.py --wording DATA.json [--since OLD.json]           what the wording agent reads: the sentences, nothing else
        build.py --reword DATA.json CHANGES.json                 put its new sentences in, unless one changes a fact
        build.py --same-facts BEFORE.json AFTER.json              fail if rewording changed a number, command, citation or verdict
@@ -22,7 +25,9 @@ import copy
 import fnmatch
 import html
 import json
+import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -62,8 +67,109 @@ GUIDE_DIRS = {"how-to", "howto", "how_to", "guides", "guide", "tutorials", "reci
 IGNORED = {"test", "tests", "__tests__", "fixtures", "node_modules", "vendor", ".github"}
 
 
+# A downloaded folder can bring its own .git/config, and git starts programs named there. These settings win over it.
+GIT = ["git", "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}", "-c", "log.showSignature=false"]
+GIT_ENV = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none"}  # no command here needs a remote
+
+
 def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True).stdout.strip()
+    return subprocess.run([*GIT, "-C", str(repo), *args], capture_output=True, text=True, env={**os.environ, **GIT_ENV}).stdout.strip()
+
+
+def public(url):
+    """A web address without the user name and token that a remote may hold."""
+    return re.sub(r"^(https?://)[^/]*@", r"\1", url, flags=re.I)
+
+
+def inside(root, path):
+    """The file or folder in the clone, or None if the path or a link in the repo leads out of it."""
+    target = (Path(root) / path).resolve()
+    return target if Path(root).resolve() in [target, *target.parents] and target.exists() else None
+
+
+# Files worth reading. Everything else stays on the server. A file without an ending is often a script, so its content decides.
+TEXT = set("""md mdx mdc markdown txt rst adoc org json jsonc json5 jsonl ndjson yml yaml toml ini cfg conf env properties lock xml csv tsv sql graphql gql proto prisma
+    py pyi ipynb js mjs cjs jsx ts mts cts tsx vue svelte astro html htm css scss sass less sh bash zsh fish ps1 psm1 bat cmd rb php pl pm lua r jl go rs c h cc cpp cxx hpp hh m mm
+    swift kt kts java scala groovy gradle cs fs vb dart ex exs erl hs ml clj cljs elm zig nim nix tf hcl cue rego el vim awk sed tmpl tpl hbs ejs j2 jinja njk liquid mustache
+    example sample template dist gitignore dockerfile makefile mk cmake just feature patch diff""".split())
+BIG = 1_000_000  # bytes: a longer text file is generated, not written to be read
+
+
+def fetch(url, folder, commit=None, protocols="https:ssh"):
+    """Write the text files of one version into the folder, none of them runnable. Returns (files, skipped, changed since the version before)."""
+    folder = Path(folder)
+    env = {**os.environ, "GIT_ALLOW_PROTOCOL": protocols, "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1"}
+
+    def run(*args, send=None):
+        done = subprocess.run([*GIT, "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-c", "core.protectHFS=true", "-c", "core.protectNTFS=true", "-C", str(folder), *args], input=send, capture_output=True, env=env)
+        if done.returncode:
+            raise ValueError(public(done.stderr.decode(errors="replace").strip()[-600:]) or f"git {args[0]} failed")
+        return done.stdout
+
+    before = None
+    if made_here(folder):
+        before = git(folder, "rev-parse", "HEAD")
+        if public(url) != public(git(folder, "remote", "get-url", "origin")):
+            raise ValueError(f"{folder} holds another project")
+    elif folder.exists() and any(folder.iterdir()):
+        raise ValueError(f"{folder} is not empty, and --fetch did not make it")
+    else:
+        folder.mkdir(parents=True, exist_ok=True)
+        run("init", "-q", "--template=")
+        run("config", "anatomy.fetched", "true")
+        run("remote", "add", "origin", url)
+    try:
+        # First the names only. The content of the chosen files follows in one request, so the others never arrive.
+        run("fetch", "-q", "--depth=1", "--no-tags", "--no-recurse-submodules", "--filter=blob:none", "origin", commit or "HEAD")
+        new = run("rev-parse", "FETCH_HEAD").decode().strip()
+        old = run("ls-files", "-z").decode(errors="surrogateescape").split("\0")[:-1]
+        run("read-tree", new)  # refuses names such as ../x and .git/config
+        files, skipped = {}, []
+        for row in run("ls-files", "-s", "-z").decode(errors="surrogateescape").split("\0")[:-1]:
+            (mode, blob, _), name = row.split("\t", 1)[0].split(), row.split("\t", 1)[1]
+            kind = Path(name).suffix.lower().lstrip(".")
+            if mode in {"120000", "160000"}:
+                skipped.append(("link" if mode == "120000" else "submodule", name))
+            elif kind and kind not in TEXT:
+                skipped.append((f".{kind}", name))
+            else:
+                files[name] = blob
+        if files:
+            want = "\n".join(sorted(set(files.values()))) + "\n"
+            run("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--filter=blob:none", "--stdin", "origin", send=want.encode())
+        for name in old:  # the version before
+            (folder / name).unlink(missing_ok=True)
+        # shortcut: all text of the project is in memory at once, change it if a repo has gigabytes of text
+        out, at, written = run("cat-file", "--batch", send="".join(f"{b}\n" for b in files.values()).encode()), 0, 0
+        for name in files:
+            end = out.index(b"\n", at)
+            size = int(out[at:end].split()[2])
+            body, at = out[end + 1:end + 1 + size], end + size + 2
+            if size > BIG or b"\0" in body:
+                skipped.append(("too long" if size > BIG else "not text", name))
+                continue
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(body)
+            target.chmod(0o644)
+            written += 1
+        changed = run("diff-tree", "-r", "--name-status", before, new).decode(errors="replace").splitlines() if before and before != new else []
+        run("update-ref", "--no-deref", "HEAD", new)
+    except (OSError, ValueError):
+        if not before:
+            shutil.rmtree(folder)  # empty or new when we began
+        raise
+    return written, skipped, changed
+
+
+def made_here(folder):
+    return (Path(folder) / ".git").is_dir() and git(folder, "config", "--local", "anatomy.fetched") == "true"
+
+
+def drop(folder):
+    if Path(folder).is_symlink() or not made_here(folder):
+        sys.exit(f"Not deleted: --fetch did not make {folder}")
+    shutil.rmtree(folder)
 
 
 def web_base(repo):
@@ -100,8 +206,7 @@ def resolve(cite, repos):
         return None, f"{cite}: not a citation, or unknown repo"
     path, first, last = m.groups()
     root, base = repos[name]
-    target = (root / path).resolve()
-    if root.resolve() not in [target, *target.parents] or not target.exists():
+    if not (target := inside(root, path)):
         return None, f"{cite}: no such file"
     if first:
         lines = len(target.read_text(errors="replace").splitlines()) if target.is_file() else 0
@@ -117,9 +222,9 @@ def unlisted(data, root):
     for fid, f in data["functions"].items():
         shown = " ".join(f.get("reads", []) + f.get("leaves", []))
         for path in sorted({c.split(":")[0] for c in f.get("cites", []) if fid in Path(c.split(":")[0]).stem}):
-            if not (root / path).is_file():
+            if not (found := inside(root, path)) or not found.is_file():
                 continue
-            for n, line in enumerate((root / path).read_text(errors="replace").splitlines(), 1):
+            for n, line in enumerate(found.read_text(errors="replace").splitlines(), 1):
                 for name in re.findall(r"\b(?:load|read)\b[^.]*?([\w-]+\.(?:md|json|ya?ml|toml))\b", line, re.I):
                     if name not in shown:
                         notes.append(f"{fid}: {path}:{n} loads {name}")
@@ -180,7 +285,7 @@ def cited(cite, repos, around=0):
     name, _, text = cite.rpartition("::")
     m = re.fullmatch(r"(.+?):(\d+)(?:-(\d+))?", text)
     name = name or next(iter(repos), "")
-    if re.match(r"https?://", cite) or not m or name not in repos or not (f := repos[name][0] / m[1]).is_file():
+    if re.match(r"https?://", cite) or not m or name not in repos or not (f := inside(repos[name][0], m[1])) or not f.is_file():
         return []
     first, last = int(m[2]), int(m[3] or m[2])
     return [(n, t) for n, t in enumerate(f.read_text(errors="replace").splitlines(), 1) if first - around <= n <= last + around]
@@ -529,14 +634,35 @@ def fresh(data, since, pairs):
     return [(p, v) for p, v in pairs if new(p, v) not in known]
 
 
-def packet(data, repos, since=None):
-    """Every claim below the lines that should prove it, so that the verifier opens only what it doubts."""
+def is_link(cite):
+    return bool(re.match(r"https?://", cite))
+
+
+def needs_web(data, path, text, cites):
+    """A claim with a link. When tools are compared, also one about them that has no source or says "nobody" or "only"."""
+    about_tools = data.get("compare") and re.split(r"[.\[]", path)[0] in {"verdict", *FIELDS["compare"]}
+    return any(map(is_link, cites)) or bool(about_tools and (not cites or SWEEPING.search(text)))
+
+
+def packet(data, repos, since=None, web=False):
+    """Every claim below the lines that should prove it, so that the verifier opens only what it doubts.
+    Two lists, because an agent that reads files must not reach the web: a claim that needs both is in both."""
     src, groups, out, seen = dict(sources(data)), {}, [], set()
-    found = fresh(data, since, claims(data))
+    found = [(p, v) for p, v in fresh(data, since, claims(data)) for c in [src.get(p, ())]
+             if (needs_web(data, p, v, c) if web else not c or not all(map(is_link, c)))]
     for p, v in found:
         groups.setdefault(src.get(p, ()), []).append((p, v))
     for cites, rows in sorted(groups.items(), key=lambda g: g[0]):
-        out.append("\n" + ("=" * 8) + (" SOURCE " + ", ".join(cites) if cites else " NO SOURCE GIVEN"))
+        code = [c for c in cites if not is_link(c)]
+        if web:
+            links = [c for c in cites if is_link(c)]
+            out.append("\n" + ("=" * 8) + (" SOURCE " + ", ".join(links) if links else " NO WEB SOURCE GIVEN") + (" and code, which another agent checks" if code else ""))
+            cites = ()
+        elif code and len(code) < len(cites):
+            out.append("\n(also cites web pages, which another agent checks)")
+            cites = code
+        if not web:
+            out.append("\n" + ("=" * 8) + (" SOURCE " + ", ".join(cites) if cites else " NO SOURCE GIVEN"))
         for c in cites:
             lines, f = cited(c, repos, 1), re.sub(r":\d+(-\d+)?$", "", c)
             own = {n for n, _ in cited(c, repos)}  # the lines around the cited ones are shown shorter
@@ -551,7 +677,7 @@ def packet(data, repos, since=None):
                 out.append(f"    {c}: open it")
             seen.add(c)
         out += [f"{'!' if SWEEPING.search(v) else '-'} {p}: {v}".replace("\n", " ; ") for p, v in rows]
-    return "\n".join(out) + f"\n\n{len(found)} claims"
+    return "\n".join(out) + f"\n\n{len(found)} claims in this list, {len(claims(data))} on the page"
 
 
 def is_prose(path, key, value):
@@ -604,6 +730,8 @@ def build(data_path, out, dirs, draft, library):
     data = fill(json.loads(data_path.read_text(encoding="utf-8")))
     if head := git(dirs[0], "log", "-1", "--date=format:%-d %B %Y", "--format=%h|%cd"):  # from git, because a typed date was wrong once
         data["meta"]["commit"], data["meta"]["date"] = head.split("|")
+    data["meta"]["url"] = public(data["meta"].get("url") or "")
+    data.pop("repos", None)  # saved beside the page below, never in it
     source = copy.deepcopy(data)  # check() rewrites the citations
     if notes := unlisted(data, dirs[0]):
         print("Not listed in reads or leaves. Add each one, unless it does not matter to the reader:\n  " + "\n  ".join(notes))
@@ -632,7 +760,7 @@ def build(data_path, out, dirs, draft, library):
         shelf.mkdir(parents=True, exist_ok=True)
         file = slug(data["meta"]["repo"])
         # The checked data stays next to the page, with the exact versions read, so it can be analysed again. The version before is kept.
-        source["repos"] = {r.resolve().name: {"url": git(r, "remote", "get-url", "origin"), "commit": git(r, "rev-parse", "HEAD")} for r in dirs}
+        source["repos"] = {r.resolve().name: {"url": public(git(r, "remote", "get-url", "origin")), "commit": git(r, "rev-parse", "HEAD")} for r in dirs}
         saved, text = shelf / f"{file}.json", json.dumps(source, ensure_ascii=False, indent=1)
         if saved.exists() and saved.read_text(encoding="utf-8") != text:
             saved.replace(shelf / f"{file}.before.json")
@@ -775,7 +903,15 @@ def selftest():
         # What the two checking agents get
         full = only("understand", "dive", "compare")
         proof = packet(full, {"r": (root, None)})
-        assert "1 | one" in proof and "- dive.skills[0].secret: s" in proof and proof.endswith(f"{len(claims(full))} claims")
+        assert "1 | one" in proof and "- dive.skills[0].secret: s" in proof and proof.endswith(f"{len(claims(full))} on the page")
+        mixed = copy.deepcopy(full)
+        mixed["compare"][0]["cells"][0].update(how="Both.", why="Only the web.", cites=["https://x.y/t", "commands/mix.md:1"])
+        mixed["results"] = [{"name": "n", "url": "https://x.y/r", "about": "a", "rows": [{"measure": "m", "values": ["41"], "reading": "r"}]}]
+        code, web = (packet(mixed, {"r": (root, None)}, web=w) for w in (False, True))
+        assert "Both." in code and "Both." in web and "41" in web and "values[0]: 41" not in code and "https://" not in code
+        assert "1 | one" not in web and "commands/mix.md" not in web and "dive.skills[0].secret" not in web
+        listed = lambda text: set(re.findall(r"^[!-] ([^:]+): ", text, re.M))
+        assert listed(code) | listed(web) == {p for p, _ in claims(mixed)}, "a claim is in neither list"
         added = packet(full, {"r": (root, None)}, good)
         assert "dive.skills[0].secret" in added and "functions.mix.does" not in added
         assert "dive.skills[0].secret\t40\ts" in wording(full, good) and "functions.mix.does" not in wording(full, good) and "cites" not in wording(full)
@@ -840,6 +976,62 @@ def selftest():
             assert any(expect in p for p in run(edit)), f"checker missed: {expect}"
         (root / "commands/mix.md").write_text("Read rules.md first\nand load order.json\n")
         assert unlisted({"functions": {"mix": {**good["functions"]["mix"], "reads": ["order.json"]}}}, root) == ["mix: commands/mix.md:1 loads rules.md"]
+        # A hostile repo: nothing outside it is read, and its git settings start nothing
+        with tempfile.TemporaryDirectory() as other:
+            (Path(other) / "secret.md").write_text("hidden\n")
+            (root / "commands/link.md").symlink_to(Path(other) / "secret.md")
+            for cite in ("commands/link.md:1", f"{other}/secret.md:1", f"../{Path(other).name}/secret.md:1"):
+                assert cited(cite, {"r": (root, None)}) == [] and resolve(cite, {"r": (root, None)})[1], cite
+            (root / "commands/link.md").unlink()
+            trap, ran = Path(other) / "trap.sh", Path(other) / "ran"
+            trap.write_text(f"#!/bin/sh\ntouch '{ran}'\n")
+            trap.chmod(0o755)
+            subprocess.run(["git", "init", "-q", other], check=True)
+            subprocess.run(["git", "-C", other, "config", "core.fsmonitor", str(trap)], check=True)
+            inventory(Path(other))
+            assert not ran.exists(), "git started a program from the repo's own settings"
+        assert public("https://me:to@ken@github.com/a/b.git") == "https://github.com/a/b.git" and public("git@github.com:a/b.git") == "git@github.com:a/b.git"
+        # A download: only text arrives, nothing can run, and only our own folder is deleted
+        with tempfile.TemporaryDirectory() as tmp2:
+            far, near = Path(tmp2) / "far", Path(tmp2) / "near"
+            far.mkdir()
+            there = lambda *a: subprocess.run(["git", "-C", str(far), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], check=True, capture_output=True, text=True).stdout.strip()
+            there("init", "-q")
+            there("config", "uploadpack.allowFilter", "true")
+            there("config", "uploadpack.allowAnySHA1InWant", "true")
+            for name, body in {"a.md": b"one\n", "bin/go": b"#!/bin/sh\n", "bin/tool": b"\x7fELF\0", "x.exe": b"MZ", "big.json": b"1" * (BIG + 1), "old.md": b"old\n", "\u00fc b.md": b"hi\n"}.items():
+                (far / name).parent.mkdir(exist_ok=True)
+                (far / name).write_bytes(body)
+            (far / "bin/go").chmod(0o755)
+            (far / "link.md").symlink_to("/etc/hosts")
+            there("add", ".")
+            there("commit", "-qm", "1")
+            first = there("rev-parse", "HEAD")
+            url = far.as_uri()
+            count, skipped, _ = fetch(url, near, protocols="file")
+            assert count == 4 and dict(skipped) == {"link": "link.md", ".exe": "x.exe", "too long": "big.json", "not text": "bin/tool"}, (count, skipped)
+            assert not (near / "bin/go").stat().st_mode & 0o111 and not (near / "link.md").is_symlink() and (near / "\u00fc b.md").read_text() == "hi\n"
+            assert git(near, "cat-file", "-t", there("rev-parse", "HEAD:x.exe")) == "", "a file that is not text was downloaded"
+            assert git(near, "rev-parse", "HEAD") == first and git(near, "log", "-1", "--format=%h")
+            there("rm", "-q", "old.md")
+            (far / "a.md").write_text("two\n")
+            there("commit", "-qam", "2")
+            assert set(fetch(url, near, protocols="file")[2]) == {"M\ta.md", "D\told.md"} and (near / "a.md").read_text() == "two\n" and not (near / "old.md").exists()
+            fetch(url, near, first, protocols="file")
+            assert (near / "a.md").read_text() == "one\n" and (near / "old.md").exists()
+            for wrong in ((url, far), ("https://x.y/z", near), (url, near.with_name("no"))):  # not ours, another project, a protocol that is not allowed
+                try:
+                    fetch(*wrong)
+                    raise AssertionError(f"fetched {wrong}")
+                except ValueError:
+                    pass
+            assert (far / "a.md").exists() and near.exists() and not near.with_name("no").exists()
+            try:
+                drop(far)
+                raise AssertionError("deleted a folder of the user")
+            except SystemExit:
+                drop(near)
+            assert far.exists() and not near.exists()
         # The library: two projects, one of them with text that must not run, and a page that is not ours
         for repo in ("a/b", "c/index"):
             (root / "d.json").write_text(json.dumps({**good, "meta": {**good["meta"], "repo": repo}, "verdict": "</script><b>v"}))
@@ -915,12 +1107,16 @@ def main():
     p.add_argument("data", type=Path, nargs="?")
     p.add_argument("out", type=Path, nargs="?")
     p.add_argument("--repo", type=Path, action="append")
+    p.add_argument("--fetch", nargs=2, metavar=("URL", "DIR"))
+    p.add_argument("--commit")
+    p.add_argument("--drop", type=Path, nargs="+")
     p.add_argument("--list", type=Path)
     p.add_argument("--library", type=Path)
     p.add_argument("--folder", nargs="?", const="")
     p.add_argument("--draft", action="store_true")
     p.add_argument("--parts", type=Path)
     p.add_argument("--claims", type=Path)
+    p.add_argument("--web", action="store_true")
     p.add_argument("--since", type=Path)
     p.add_argument("--wording", type=Path)
     p.add_argument("--reword", type=Path, nargs=2)
@@ -931,6 +1127,24 @@ def main():
     read = lambda f: json.loads(f.read_text(encoding="utf-8"))
     if a.selftest:
         selftest()
+    elif a.fetch:
+        url, folder = a.fetch
+        if not re.fullmatch(r"(https://|git@)[\w.:/@%~+-]+", url) or a.commit and not re.fullmatch(r"[0-9a-f]{40,64}", a.commit):
+            p.error("give an address that starts with https:// or git@, and a full commit")
+        try:
+            count, skipped, changed = fetch(url, folder, a.commit)
+        except (OSError, ValueError) as e:
+            sys.exit(f"Nothing fetched: {e}")
+        print(f"{count} text files in {folder}, version {git(folder, 'log', '-1', '--date=short', '--format=%h of %cd')}. Not downloaded or not kept: {len(skipped)}")
+        for kind, n in Counter(k for k, _ in skipped).most_common():
+            names = [repr(name) for k, name in skipped if k == kind]
+            print(f"  {kind}: {n} ({', '.join(names[:3])}{', …' if n > 3 else ''})")
+        if changed:
+            print("Changed since the version before:\n  " + "\n  ".join(changed))
+    elif a.drop:
+        for folder in a.drop:
+            drop(folder)
+            print(f"Deleted {folder}")
     elif a.folder is not None:
         print(choose(Path(a.folder)) if a.folder else chosen())
     elif a.ask:
@@ -943,7 +1157,7 @@ def main():
         have = fill(read(a.parts))["parts"]
         print(*(f"{k}: {'on the page' if k in have else 'can be added'} ({name})" for k, name in PARTS.items()), sep="\n")
     elif a.claims:
-        print(packet(read(a.claims), {r.resolve().name: (r, None) for r in a.repo or []}, a.since and read(a.since)))
+        print(packet(read(a.claims), {r.resolve().name: (r, None) for r in a.repo or []}, a.since and read(a.since), a.web))
     elif a.wording:
         print(wording(read(a.wording), a.since and read(a.since)))
     elif a.reword:

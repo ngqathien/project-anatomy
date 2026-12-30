@@ -57,7 +57,7 @@ nav [data-add]{flex:none;color:var(--mute)}
 .hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer;pointer-events:stroke}
 .tag{position:absolute;font-size:14px;line-height:20px;padding:0 6px;background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:4px;white-space:nowrap;text-align:center}.tag.dim{opacity:1;color:color-mix(in srgb,var(--mute) 60%,var(--bg))}.tag:hover{color:var(--red)}.tag[aria-pressed=true],.tag[aria-pressed=true]:hover{background:var(--solid);color:var(--onsolid)}
 
-#info{border-inline-start:1px solid var(--ink);padding:0 0 0 28px}#info h3{overflow-wrap:anywhere}#info p{margin-bottom:8px}
+#info{border-inline-start:1px solid var(--ink);padding:0 0 0 28px}#info{overflow-wrap:anywhere}#info p{margin-bottom:8px}
 .type{margin:4px 0 0;font:16px/22px var(--sans);color:var(--mute);max-width:44ch}.type b{display:block;font:500 26px/32px var(--display);color:var(--red)}.own{border-top:1px solid var(--edge);margin-top:16px;padding-top:12px;max-width:70ch}.own h4{margin-top:0}
 .badge{display:inline-block;margin-bottom:8px;font:14px/22px var(--sans);padding:0 8px;border-radius:4px;background:var(--raised);color:var(--mute)}
 .links{display:grid;gap:4px}.links>button{border-color:var(--edge);background:var(--paper);border-radius:6px;padding:10px 14px;min-height:44px;font-size:16px;line-height:22px}.links>button:hover{background:var(--raised)}.links>button span{color:var(--mute)}
@@ -540,7 +540,7 @@ $('type').innerHTML = `<b>${esc(D.look.name)}</b> ${esc(D.look.means)}`; $('keym
 for (const [on, el] of [['page', $('goals')], ['prompt', $('prompt')], ['results', $('numbers')], ['compare', $('differ')], ['tools', $('proscons')], ['choose', $('when')], ['dive', $('secrets')]]) (el.closest('section')).insertAdjacentHTML('beforeend', notes(on));
 if (notes('results')) $('numbers').hidden = false;
 $('title').textContent = D.title; $('verdict').innerHTML = fmt(D.verdict);
-$('meta').innerHTML = `<a href="${esc(D.meta.url)}">${esc(D.meta.repo)}</a><br>Commit ${esc(D.meta.commit)}, ${esc(D.meta.date)}<br>Read from the source, not run`;
+$('meta').innerHTML = `${/^https?:/.test(D.meta.url) ? `<a href="${esc(D.meta.url)}">${esc(D.meta.repo)}</a>` : esc(D.meta.repo)}<br>Commit ${esc(D.meta.commit)}, ${esc(D.meta.date)}<br>Read from the source, not run`;
 $('prompt').innerHTML = `<thead><tr><th>Layer</th><th>What ${esc(D.subject)} does</th><th>${esc(D.look.layers.lost)}</th></tr></thead><tbody>${D.prompt.map(r => `<tr><td><b>${esc(r.layer)}</b></td><td>${fmt(r.here)}</td><td data-l="${esc(D.look.layers.lost)}"><b>${esc(r.lost)}</b></td></tr>`).join('')}</tbody>`;
 $('words').innerHTML = D.words.map(w => `<li><b>${esc(w.word)}:</b> ${fmt(w.means)}</li>`).join('');
 const kept = D.coverage.filter(c => c.in), left = D.coverage.filter(c => !c.in), sum = a => a.reduce((n, c) => n + c.n, 0);

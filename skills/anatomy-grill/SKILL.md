@@ -39,7 +39,7 @@ Say that the answer comes from the page and which version it describes. You did 
 
 Say what is missing, what you would open (the project, a rival, or a web search for a test) and **ask before you do it**, unless the user already asked you to check the source. If a whole part such as Dive deep is missing on the page and would answer it, name `anatomy-append` as the other way.
 
-After a yes, clone with `--filter=blob:none` at the commit under `repos` in `<library>/projects/<owner>-<repo>.json`, and open only the lines that decide the matter. For quality, speed or cost, search for a test and open the original.
+After a yes, get the text files with `python3 <anatomy-init folder>/build.py --fetch '<url>' <temp folder>/<folder name> --commit <commit>`, never with `git clone`. Folder name, `url` and `commit` stand under `repos` in `<library>/projects/<owner>-<repo>.json`. Open only the lines that decide the matter. For quality, speed or cost, let an `anatomy-web` agent search for a test and open the original.
 
 **Do not agree by reflex.** If the source contradicts the user, say so and show the line. If it contradicts the page, say that the page is wrong.
 
@@ -80,4 +80,4 @@ Copy the JSON to a scratch folder as `data.json` and change only what was approv
 
 Then build once for all approved points, because each build replaces the earlier backup. Build as in `anatomy-init` step 8, without `--draft`, with a `--repo` for the project and every rival that the page cites. Never edit the HTML. The build keeps the earlier data as `<owner>-<repo>.before.json`.
 
-Open the changed part of the page and check that it shows: a note on a function appears after a click on that function. Reply in at most three sentences: what was added or corrected, where to see it, and what was not added.
+Open the changed part of the page and check that it shows: a note on a function appears after a click on that function. When the user has no more questions, delete the clones with `build.py --drop <clone> …`. Reply in at most three sentences: what was added or corrected, where to see it, and what was not added.

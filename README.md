@@ -10,9 +10,9 @@ Project Anatomy takes a GitHub project apart and explains it as one interactive 
 
 ![The page of a project: goals at the top, a map of its commands, and an explanation beside it](images/understand.png)
 
-A README tells you what a project promises. Project Anatomy reads the code and puts the file and line beside what it says. A second agent then checks those statements against the source.
+A README tells you what a project promises. Project Anatomy reads the code and puts the file and line beside what it says. Other agents then check those statements against the source.
 
-It only reads projects. It never installs or runs them.
+It only reads projects. It downloads their text files, never installs or runs them, and deletes them afterwards.
 
 ## What you get
 
@@ -56,9 +56,11 @@ Download or clone this repository, then run this inside its folder:
 ./install.sh
 ```
 
-It links four skills into `~/.claude/skills` and two agents into `~/.claude/agents`. If something with the same name is already there, it changes nothing and tells you. Keep the folder where it is, because the links point to it.
+It links four skills into `~/.claude/skills` and four agents into `~/.claude/agents`. If something with the same name is already there, it changes nothing and tells you. Keep the folder where it is, because the links point to it.
 
-To uninstall, delete those six links. Your pages stay.
+To uninstall, delete those eight links. Your pages stay.
+
+After an update, run `./install.sh` again. It adds only the links that are missing.
 
 ## Usage
 
@@ -84,6 +86,7 @@ You do not have to remember the commands. The **Ask or improve** button on each 
 ```mermaid
 flowchart TB
   A[GitHub project] --> B[Research agent]
+  W[Web agent] -->|tests and similar tools| B
   B -->|statements with sources| C[Verifier]
   C -->|corrections| D[Wording agent]
   D -->|clearer sentences| E[build.py]
@@ -91,9 +94,21 @@ flowchart TB
 ```
 
 1. The **research agent** reads the source. For each statement it records what it is about, where it comes from and the wording.
-2. The **verifier** gets the statements with their source lines and looks for mistakes.
-3. The **wording agent** sees only the sentences and rewrites what a newcomer cannot picture. A script rejects its change if a number, command or source differs.
-4. **`build.py`** joins the result with the page template. It stops if a command of the project is missing, a cited line does not exist, or nobody verified the page.
+2. The **web agent** finds tests and similar tools. A new one later checks the statements that rest on web pages.
+3. The **verifier** gets the statements with their source lines and looks for mistakes.
+4. The **wording agent** sees only the sentences and rewrites what a newcomer cannot picture. A script rejects its change if a number, command or source differs.
+5. **`build.py`** joins the result with the page template. It stops if a command of the project is missing, a cited line does not exist, or nobody verified the page.
+
+## Security
+
+A repo or web page can hide text that tries to give an AI orders (prompt injection). Project Anatomy limits what such text can reach:
+
+- No agent has both your files and the web, and none has a shell or your connected accounts.
+- Only the text files of a project are downloaded, and none can be run by a double click or by name. Pictures, programs and archives stay on the server, except files without an ending: their content is checked first, and they are not unpacked if they are not text. Everything is deleted when the page is finished.
+- Links inside a repo are left out, so they cannot lead to your files. Git settings that come with a local folder cannot start programs through `build.py`.
+- User names and tokens are removed from web addresses before they are saved.
+
+This lowers the risk and does not remove it. The main session still runs commands and reads what the agents report, so do not approve a command you do not understand.
 
 ## Limits
 
@@ -112,7 +127,7 @@ install.sh                  links the skills and agents
 skills/
   anatomy-init/             the main skill
     SKILL.md, reference/    the steps the agents follow
-    agents/                 the verifier and the wording agent
+    agents/                 the four agents and their tools
     types.json              kinds of project and what to ask about each
     build.py                checks the data and builds the pages
     template.html           the project page

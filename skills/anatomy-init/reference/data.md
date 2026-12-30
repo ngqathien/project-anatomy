@@ -56,7 +56,7 @@ The page stays under 5,800 words, without `words`, `research` and the dive. The 
 - `choose`: at least two groups (`case`, optional `note`, `picks`), each with at least two picks from small to large. A pick needs `when`, `signs` (finishes "This is you if"), `use`, `because`, `unless`, `steps` (`do`, and `in` with `run`), `goal` (the situation that shows the same work with the subject), and `cites` for the steps unless it is the last tool.
 - `based_on` names compared features. At least one must show an advantage, and none may contradict the pick.
 - `research`: all searches from step 7, and every source opened. Each link cited in `compare` must be a source with `used: true`.
-- `verified`: `by`, `claims` (how many `--claims` lists), `fixed`, and `open` for what nobody could confirm.
+- `verified`: `by`, `claims` (all claims on the page, the last number `--claims` prints), `fixed`, and `open` for what nobody could confirm.
 - `reader`: `by`, `fixed`, and `open` for what the project itself leaves unanswered.
 
 ## Example

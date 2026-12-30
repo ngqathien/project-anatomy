@@ -25,11 +25,11 @@ If the request does not name one, ask with a multiple-choice question that allow
 
 ## 3. Get the same version
 
-Copy the JSON to a scratch folder twice: `before.json` stays untouched, `data.json` gets the new part. Clone the project at the commit under `repos`, as in step 2 of `anatomy-redo`, so that old citations still fit. The old citations into rivals need those clones too. Do not move to a newer version here. If the project has changed since, say so at the end.
+Copy the JSON to a scratch folder twice: `before.json` stays untouched, `data.json` gets the new part. Fetch the project at the commit under `repos`, as in step 2 of `anatomy-redo`, so that old citations still fit. The old citations into rivals need those clones too. Do not move to a newer version here. If the project has changed since, say so at the end.
 
 ## 4. Research only that part
 
-One research agent per project, with the steps of that part: `understand` steps 2 to 6, `dive` its `reference/dive.md`, `compare` step 7. It reads `data.json` first and uses what is already proven there, such as the functions, their files and the words. It does not check or rewrite the other parts.
+One `anatomy-researcher` per project, and for `compare` one `anatomy-web`, as under "Who does what" in `anatomy-init`, with the steps of that part: `understand` steps 2 to 6, `dive` its `reference/dive.md`, `compare` step 7. It reads `data.json` first and uses what is already proven there, such as the functions, their files and the words. It does not check or rewrite the other parts.
 
 Join the new part to the page:
 
@@ -41,10 +41,10 @@ Join the new part to the page:
 
 ## 5. Check only what is new
 
-Follow `anatomy-init/reference/check.md`, and print both lists with `--since before.json`. In `verified`, `claims` becomes the number for the whole page: the old ones were checked before, the new ones now. Add new findings to `fixed` and `open`, and keep the earlier ones.
+Follow `anatomy-init/reference/check.md`, and print every list with `--since before.json`. In `verified`, `claims` becomes the number for the whole page: the old ones were checked before, the new ones now. Add new findings to `fixed` and `open`, and keep the earlier ones.
 
 Add to `history`: `date`, `asked` ("Add Dive deep."), `did` (what was added in one sentence).
 
 ## 6. Build and show
 
-Build as in step 8, without `--draft`, with a `--repo` for every clone. Open the new screen on a wide and a narrow window. Reply in at most four sentences: what was added, the most surprising thing in it, what stays unknown, and the page.
+Build as in step 8, without `--draft`, with a `--repo` for every clone. Open the new screen on a wide and a narrow window. Then delete the clones with `build.py --drop <clone> …`, also when the work stops early. Reply in at most four sentences: what was added, the most surprising thing in it, what stays unknown, and the page.

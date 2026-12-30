@@ -1,5 +1,5 @@
 #!/bin/sh
-# Links the four skills and two agents into ~/.claude, so that an update of this folder updates them too.
+# Links the four skills and four agents into ~/.claude, so that an update of this folder updates them too.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 claude="$HOME/.claude"
@@ -7,7 +7,7 @@ claude="$HOME/.claude"
 # Prints "source|target" for everything that gets a link.
 links() {
   for s in anatomy-init anatomy-redo anatomy-append anatomy-grill; do echo "$here/skills/$s|$claude/skills/$s"; done
-  for a in anatomy-verifier anatomy-wording; do echo "$here/skills/anatomy-init/agents/$a.md|$claude/agents/$a.md"; done
+  for a in anatomy-researcher anatomy-web anatomy-verifier anatomy-wording; do echo "$here/skills/anatomy-init/agents/$a.md|$claude/agents/$a.md"; done
 }
 
 # Look at all targets first: either everything is linked or nothing changes.
